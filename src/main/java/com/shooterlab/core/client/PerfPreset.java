@@ -19,7 +19,7 @@ public class PerfPreset {
             o.particles().set(ParticleStatus.DECREASED);
             o.entityShadows().set(false);
             o.biomeBlendRadius().set(1);
-            o.ambientOcclusion().set(net.minecraft.client.AmbientOcclusionStatus.OFF);
+            o.ambientOcclusion().set(false);
             o.save();
         } catch (Throwable ignored) { }
         ClientConfig.PERF_APPLIED.set(true);
