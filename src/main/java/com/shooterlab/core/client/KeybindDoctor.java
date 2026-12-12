@@ -21,6 +21,33 @@ public class KeybindDoctor {
         event.enqueueWork(KeybindDoctor::writeReport);
     }
 
+    public static List<List<KeyMapping>> conflicts() {
+        Minecraft mc = Minecraft.getInstance();
+        Map<String, List<KeyMapping>> groups = new LinkedHashMap<>();
+        for (KeyMapping km : mc.options.keyMappings) {
+            if (km.isUnbound()) continue;
+            groups.computeIfAbsent(km.getKey().getName() + "+" + km.getKeyModifier(), k -> new ArrayList<>()).add(km);
+        }
+        List<List<KeyMapping>> out = new ArrayList<>();
+        for (List<KeyMapping> g : groups.values()) {
+            List<KeyMapping> real = new ArrayList<>();
+            for (KeyMapping km : g) {
+                boolean clash = false;
+                for (KeyMapping o : g) if (o != km && km.getKeyConflictContext().conflicts(o.getKeyConflictContext())) clash = true;
+                if (clash) real.add(km);
+            }
+            if (real.size() > 1) out.add(real);
+        }
+        return out;
+    }
+
+    public static void unbind(KeyMapping km) {
+        Minecraft mc = Minecraft.getInstance();
+        km.setKeyModifierAndCode(net.minecraftforge.client.settings.KeyModifier.NONE, com.mojang.blaze3d.platform.InputConstants.UNKNOWN);
+        KeyMapping.resetMapping();
+        mc.options.save();
+    }
+
     static void writeReport() {
         Minecraft mc = Minecraft.getInstance();
         Map<String, List<KeyMapping>> groups = new TreeMap<>();
