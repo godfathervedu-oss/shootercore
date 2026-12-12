@@ -1,0 +1,20 @@
+package com.shooterlab.core.client;
+
+import com.shooterlab.core.ShooterCore;
+import net.minecraft.client.Minecraft;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.client.event.ViewportEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+
+@Mod.EventBusSubscriber(modid = ShooterCore.MODID, value = Dist.CLIENT)
+public class FovHandler {
+    @SubscribeEvent
+    public static void onFov(ViewportEvent.ComputeFov event) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.options.getCameraType().isFirstPerson()) return;
+        double vanilla = mc.options.fov().get();
+        if (vanilla <= 0) return;
+        event.setFOV(event.getFOV() * ClientConfig.THIRD_PERSON_FOV.get() / vanilla);
+    }
+}

@@ -1,0 +1,20 @@
+modLoader="javafml"
+loaderVersion="[47,)"
+license="All rights reserved"
+[[mods]]
+modId="shootercore"
+version="0.1.0"
+displayName="Shooter Core"
+description='Glue layer for the tactical shooter pack: FOV split, keybind doctor, compat switching.'
+[[dependencies.shootercore]]
+modId="forge"
+mandatory=true
+versionRange="[47,)"
+ordering="NONE"
+side="CLIENT"
+[[dependencies.shootercore]]
+modId="minecraft"
+mandatory=true
+versionRange="[1.20.1,1.21)"
+ordering="NONE"
+side="BOTH"
