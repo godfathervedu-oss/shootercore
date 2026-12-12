@@ -30,9 +30,14 @@ public class ShooterSettingsScreen extends Screen {
                 ClientConfig.SPEC.save();
             }
         });
+        this.addRenderableWidget(Button.builder(Component.literal("Tactical sprint: " + (ClientConfig.SPRINT_TOGGLE.get() ? "click Shift to toggle" : "hold Shift")), b -> {
+            ClientConfig.SPRINT_TOGGLE.set(!ClientConfig.SPRINT_TOGGLE.get());
+            ClientConfig.SPEC.save();
+            this.rebuildWidgets();
+        }).bounds(cx - 100, 54, 200, 20).build());
         List<List<KeyMapping>> groups = KeybindDoctor.conflicts();
         conflictCount = groups.size();
-        int y = 80;
+        int y = 104;
         int shown = 0;
         for (List<KeyMapping> g : groups) {
             if (shown >= 8 || y > this.height - 50) break;
@@ -61,7 +66,7 @@ public class ShooterSettingsScreen extends Screen {
         g.drawCenteredString(this.font, this.title, this.width / 2, 10, 0xFFFFFF);
         g.drawCenteredString(this.font, conflictCount == 0 ? "No key conflicts" :
                 "Key conflicts: " + conflictCount + " (click an action to unbind it from the shared key)",
-                this.width / 2, 62, conflictCount == 0 ? 0x55FF55 : 0xFFAA00);
+                this.width / 2, 82, conflictCount == 0 ? 0x55FF55 : 0xFFAA00);
         super.render(g, mx, my, pt);
     }
 
