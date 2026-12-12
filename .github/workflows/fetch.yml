@@ -1,0 +1,20 @@
+name: fetch-mods
+on:
+  workflow_dispatch:
+    inputs:
+      list: { description: 'list file', default: 'mods.txt' }
+permissions:
+  contents: write
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch
+        run: python3 tools/fetch_mods.py "${{ github.event.inputs.list }}" 2>&1 | tee fetch.log
+      - name: Publish
+        if: always()
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          gh release delete mods -y --cleanup-tag || true
+          gh release create mods manifest.json fetch.log $(ls dl/*.jar 2>/dev/null) --prerelease --title "fetched mods" --notes "run ${{ github.run_id }}"

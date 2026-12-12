@@ -1,0 +1,23 @@
+# optimization
+immediatelyfast
+saturn
+badoptimizations
+noisium
+canary
+memoryleakfix
+dynamic-fps
+ksyxis
+clumps
+cull-less-leaves
+modelfix
+embeddiumplus
+embeddium-extra
+# keybind/config UI and animation
+controlling
+configured
+catalogue
+not-enough-animations
+bettercombat
+first-person-model
+# curseforge reachability test
+cf:timeless-and-classics-zero
