@@ -14,7 +14,7 @@ public class Profiler {
     public static void start(int seconds) {
         if (running) return;
         Minecraft mc = Minecraft.getInstance();
-        Thread target = mc.getRunningThread();
+        Thread target = Thread.currentThread();
         Path out = mc.gameDirectory.toPath().resolve("shootercore-profile.txt");
         running = true;
         Thread t = new Thread(() -> {
