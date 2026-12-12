@@ -6,6 +6,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.Input;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Pose;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
@@ -24,6 +25,7 @@ import net.minecraftforge.fml.common.Mod;
 @Mod.EventBusSubscriber(modid = ShooterCore.MODID, value = Dist.CLIENT)
 public class StanceController {
     private static boolean prevDown, holdFired, runningAtPress, crouch, proneVirtual, diving;
+    private static Vec3 diveHv = Vec3.ZERO;
     private static int held, pulse, diveTicks, proneGrace, cooldown;
 
     private static boolean running(LocalPlayer p) {
@@ -60,8 +62,13 @@ public class StanceController {
         // dolphin dive: after landing, go prone
         if (diving) {
             diveTicks++;
-            if (diveTicks > 4 && p.onGround()) { diving = false; startProne(); }
-            else if (diveTicks > 60) diving = false;
+            Vec3 mv = p.getDeltaMovement();
+            if (p.horizontalCollision) diveHv = Vec3.ZERO;
+            p.setDeltaMovement(diveHv.x, mv.y, diveHv.z);
+            diveHv = diveHv.scale(0.985);
+            p.setSprinting(false);
+            if (diveTicks > 3 && p.onGround()) { diving = false; p.setForcedPose(null); startProne(); }
+            else if (diveTicks > 80) { diving = false; p.setForcedPose(null); }
         }
         // sprinting cancels crouch
         if (p.isSprinting() && crouch) crouch = false;
@@ -70,6 +77,9 @@ public class StanceController {
     }
 
     private static void onTap(LocalPlayer p) {
+        if (diving) return;
+        int st = CodArmorLink.state();
+        if (CodArmorLink.present() && (st == 8 || st == 7 || st == 6 || st == 1)) { pulse = 2; return; } // cut parachute / let go / end slide
         if (runningAtPress) {
             if (CodArmorLink.present() && CodArmorLink.slideKey() != null) pulse = 2;
         } else if (proneVirtual) {
@@ -92,11 +102,20 @@ public class StanceController {
     }
 
     private static void dive(LocalPlayer p) {
-        Vec3 look = p.getLookAngle();
-        Vec3 h = new Vec3(look.x, 0, look.z);
-        h = h.lengthSqr() < 1.0E-4 ? Vec3.ZERO : h.normalize();
+        Vec3 mv = p.getDeltaMovement();
+        double sp = Math.sqrt(mv.x * mv.x + mv.z * mv.z);
+        Vec3 dir;
+        if (sp > 0.05) dir = new Vec3(mv.x / sp, 0, mv.z / sp);
+        else {
+            Vec3 look = p.getLookAngle();
+            dir = new Vec3(look.x, 0, look.z);
+            dir = dir.lengthSqr() < 1.0E-4 ? Vec3.ZERO : dir.normalize();
+        }
+        double hs = Mth.clamp(sp * 1.45 + 0.24, 0.5, 1.15); // faster run (tactical sprint) = longer dive
+        diveHv = dir.scale(hs);
         p.setSprinting(false);
-        p.setDeltaMovement(h.x * 0.6, 0.38, h.z * 0.6);
+        p.setDeltaMovement(diveHv.x, 0.42, diveHv.z);
+        p.setForcedPose(Pose.SWIMMING);
         diving = true;
         diveTicks = 0;
         cooldown = 30;
@@ -105,8 +124,10 @@ public class StanceController {
 
     @SubscribeEvent
     public static void onInput(MovementInputUpdateEvent e) {
-        if (!(e.getEntity() instanceof LocalPlayer p) || !crouch) return;
+        if (!(e.getEntity() instanceof LocalPlayer p)) return;
         Input in = e.getInput();
+        if (diving) { in.forwardImpulse = 0; in.leftImpulse = 0; in.jumping = false; in.shiftKeyDown = false; return; }
+        if (!crouch) return;
         in.shiftKeyDown = true;
         float slow = Mth.clamp(0.3F + EnchantmentHelper.getSneakingSpeedBonus(p), 0.0F, 1.0F);
         in.leftImpulse *= slow;

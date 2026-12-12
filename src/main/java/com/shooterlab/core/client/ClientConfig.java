@@ -19,7 +19,7 @@ public class ClientConfig {
         SPRINT_TOGGLE = b.comment("false = hold Shift for tactical sprint, true = tap Shift to toggle it.")
                 .define("sprintToggle", false);
         HOLD_TICKS = b.comment("Ticks the stance key (C) must be held to count as a hold (20 ticks = 1 second).")
-                .defineInRange("stanceHoldTicks", 7, 3, 20);
+                .defineInRange("holdTicksV2", 10, 3, 30);
         b.pop();
         b.push("internal");
         PRESET_APPLIED = b.define("keyPresetApplied", false);

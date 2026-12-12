@@ -35,9 +35,22 @@ public class ShooterSettingsScreen extends Screen {
             ClientConfig.SPEC.save();
             this.rebuildWidgets();
         }).bounds(cx - 100, 54, 200, 20).build());
+        this.addRenderableWidget(new ForgeSlider(cx - 100, 78, 200, 20,
+                Component.literal("C hold time: "), Component.literal(" ticks"),
+                3, 30, ClientConfig.HOLD_TICKS.get(), 1, 0, true) {
+            @Override
+            protected void applyValue() {
+                ClientConfig.HOLD_TICKS.set((int) Math.round(this.getValue()));
+                ClientConfig.SPEC.save();
+            }
+        });
+        this.addRenderableWidget(Button.builder(Component.literal(Profiler.isRunning() ? "Profiling... (20 s)" : "Run FPS profile (20 s)"), b -> {
+            Profiler.start(20);
+            b.active = false;
+        }).bounds(cx - 100, 102, 200, 20).build());
         List<List<KeyMapping>> groups = KeybindDoctor.conflicts();
         conflictCount = groups.size();
-        int y = 104;
+        int y = 150;
         int shown = 0;
         for (List<KeyMapping> g : groups) {
             if (shown >= 8 || y > this.height - 50) break;
@@ -66,7 +79,7 @@ public class ShooterSettingsScreen extends Screen {
         g.drawCenteredString(this.font, this.title, this.width / 2, 10, 0xFFFFFF);
         g.drawCenteredString(this.font, conflictCount == 0 ? "No key conflicts" :
                 "Key conflicts: " + conflictCount + " (click an action to unbind it from the shared key)",
-                this.width / 2, 82, conflictCount == 0 ? 0x55FF55 : 0xFFAA00);
+                this.width / 2, 130, conflictCount == 0 ? 0x55FF55 : 0xFFAA00);
         super.render(g, mx, my, pt);
     }
 
