@@ -7,7 +7,7 @@ public class ClientConfig {
     public static final ForgeConfigSpec.IntValue THIRD_PERSON_FOV;
     public static final ForgeConfigSpec.BooleanValue SPRINT_TOGGLE;
     public static final ForgeConfigSpec.IntValue HOLD_TICKS;
-    public static final ForgeConfigSpec.IntValue HAND_HEIGHT, HAND_SPREAD, HAND_TILT;
+    public static final ForgeConfigSpec.IntValue HAND_HEIGHT, HAND_SPREAD, HAND_TILT, HAND_DEPTH;
     public static final ForgeConfigSpec.BooleanValue PRESET_APPLIED;
     public static final ForgeConfigSpec.BooleanValue PERF_APPLIED;
     static {
@@ -23,9 +23,10 @@ public class ClientConfig {
                 .defineInRange("holdTicksV2", 10, 3, 30);
         b.pop();
         b.push("parachuteHands");
-        HAND_HEIGHT = b.comment("First-person parachute hands: height (percent of a block)").defineInRange("height2", 8, -100, 200);
-        HAND_SPREAD = b.comment("First-person parachute hands: spread").defineInRange("spread2", -30, -80, 100);
-        HAND_TILT = b.comment("First-person parachute hands: tilt degrees").defineInRange("tilt2", 0, -80, 80);
+        HAND_HEIGHT = b.comment("First-person parachute hands: base height (percent of a block)").defineInRange("height3", -70, -150, 100);
+        HAND_SPREAD = b.comment("First-person parachute hands: extra spread").defineInRange("spread3", 0, -50, 100);
+        HAND_TILT = b.comment("First-person parachute hands: inward lean degrees").defineInRange("tilt3", 0, -60, 60);
+        HAND_DEPTH = b.comment("First-person parachute hands: distance from camera").defineInRange("depth3", 80, 30, 200);
         b.pop();
         b.push("internal");
         PRESET_APPLIED = b.define("keyPresetApplied", false);

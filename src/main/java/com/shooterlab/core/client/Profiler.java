@@ -11,7 +11,9 @@ public class Profiler {
     private static volatile boolean running;
     public static boolean isRunning() { return running; }
 
-    public static void start(int seconds) {
+    public static void start(int seconds) { start(seconds, "manual"); }
+
+    public static void start(int seconds, String label) {
         if (running) return;
         Minecraft mc = Minecraft.getInstance();
         Thread target = Thread.currentThread();
@@ -46,13 +48,13 @@ public class Profiler {
                     Thread.sleep(8);
                 }
             } catch (InterruptedException ignored) { }
-            StringBuilder sb = new StringBuilder("# Shooter Core FPS profile (" + samples + " samples over " + seconds + " s)\n\n## Time by mod (first non-vanilla frame on the stack)\n");
+            StringBuilder sb = new StringBuilder("\n\n##### SECTION: " + label + " (" + samples + " samples over " + seconds + " s)\n\n## Time by mod (first non-vanilla frame on the stack)\n");
             top(byMod, samples, 25, sb);
             sb.append("\n## Hottest mod methods\n");
             top(byMethod, samples, 30, sb);
             sb.append("\n## Hottest leaf frames (where the CPU actually is)\n");
             top(byLeaf, samples, 30, sb);
-            try { Files.writeString(out, sb.toString()); } catch (Exception ignored) { }
+            try { Files.writeString(out, sb.toString(), java.nio.file.StandardOpenOption.CREATE, java.nio.file.StandardOpenOption.APPEND); } catch (Exception ignored) { }
             running = false;
         }, "shootercore-profiler");
         t.setDaemon(true);

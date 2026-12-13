@@ -19,7 +19,9 @@ import java.lang.reflect.Method;
  */
 @Mod.EventBusSubscriber(modid = ShooterCore.MODID, value = Dist.CLIENT)
 public class CameraController {
-    private static Method opFrom, isAim, ssGet, ssChange, perspCurrent;
+    private static Method opFrom, isAim, progress, ssGet, ssChange, perspCurrent;
+    private static String lastStable = "FIRST_PERSON";
+    private static int enforce, stable;
     private static Class<?> perspClass;
     private static boolean init, ssOk, tzOk;
     private static String saved = null;
@@ -30,7 +32,8 @@ public class CameraController {
         init = true;
         try {
             Class<?> op = Class.forName("com.tacz.guns.api.client.gameplay.IClientPlayerGunOperator");
-            opFrom = op.getMethod("fromLocalPlayer", LocalPlayer.class);
+            for (Method m : op.getMethods()) if (m.getName().equals("fromLocalPlayer")) opFrom = m;
+            progress = op.getMethod("getClientAimingProgress", float.class);
             isAim = op.getMethod("isAim");
             tzOk = true;
         } catch (Throwable t) { tzOk = false; }
@@ -46,7 +49,11 @@ public class CameraController {
 
     private static boolean aiming(LocalPlayer p) {
         if (!tzOk) return false;
-        try { return (Boolean) isAim.invoke(opFrom.invoke(null, p)); } catch (Throwable t) { return false; }
+        try {
+            Object op = opFrom.invoke(null, p);
+            if ((Boolean) isAim.invoke(op)) return true;
+            return progress != null && ((Float) progress.invoke(op, 1.0F)) > 0.02F;
+        } catch (Throwable t) { return false; }
     }
 
     static String current() {
@@ -91,13 +98,21 @@ public class CameraController {
             saved = null;
         }
         boolean aim = aiming(p);
+        String c = current();
+        if (!aim && enforce == 0) lastStable = c;
         if (aim && !prevAim) {
-            String c = current();
-            if (!c.equals("FIRST_PERSON")) { saved = c; set("FIRST_PERSON"); }
+            enforce = 0;
+            if (!lastStable.equals("FIRST_PERSON")) { saved = lastStable; if (!c.equals("FIRST_PERSON")) set("FIRST_PERSON"); }
+            else saved = null;
         } else if (!aim && prevAim && saved != null) {
-            set(saved);
-            saved = null;
+            enforce = 1; stable = 0;
         }
+        if (!aim && enforce > 0 && saved != null) {
+            enforce++;
+            if (!c.equals(saved)) { set(saved); stable = 0; } else stable++;
+            if (stable >= 15 || enforce > 150) { enforce = 0; saved = null; }
+        }
+        if (aim) enforce = 0;
         prevAim = aim;
     }
 }

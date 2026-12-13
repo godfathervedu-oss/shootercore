@@ -37,7 +37,6 @@ public class KeybindManager {
         PRESET.put("key.shootercore.stance", "key.keyboard.c");
         PRESET.put("key.shootercore.shoulder_view", "key.keyboard.f4");
         PRESET.put("key.shootercore.view_cycle", "key.keyboard.f5");
-        PRESET.put("key.shootercore.prone_dive", "key.keyboard.z");
         PRESET.put("key.epicfight.switch_mode", "key.keyboard.y");
     }
 

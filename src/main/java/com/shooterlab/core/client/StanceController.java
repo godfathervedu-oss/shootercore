@@ -24,9 +24,10 @@ import net.minecraftforge.fml.common.Mod;
  */
 @Mod.EventBusSubscriber(modid = ShooterCore.MODID, value = Dist.CLIENT)
 public class StanceController {
-    private static boolean prevDown, holdFired, runningAtPress, crouch, proneVirtual, diving;
+    static boolean prevDown, holdFired, runningAtPress, crouch, proneVirtual, diving;
     private static Vec3 diveHv = Vec3.ZERO;
-    private static int held, pulse, diveTicks, proneGrace, cooldown;
+    static int held, pulse, diveTicks, proneGrace, cooldown;
+    static int shakeTicks;
 
     private static boolean running(LocalPlayer p) {
         return p.isSprinting() || CodArmorLink.tacSprinting();
@@ -40,13 +41,6 @@ public class StanceController {
         KeyMapping slide = CodArmorLink.slideKey();
         if (p == null || mc.screen != null) { prevDown = false; return; }
         if (cooldown > 0) cooldown--;
-        while (Keys.PRONE_DIVE.consumeClick()) {
-            if (diving) continue;
-            int st0 = CodArmorLink.state();
-            if (running(p) && cooldown == 0 && p.onGround()) dive(p);
-            else if (proneVirtual) proneVirtual = false;
-            else if (st0 != 8 && st0 != 7) { crouch = false; startProne(); }
-        }
         boolean down = Keys.STANCE.isDown();
         if (down && !prevDown) { held = 0; holdFired = false; runningAtPress = running(p); }
         if (down) {
@@ -74,8 +68,8 @@ public class StanceController {
             p.setDeltaMovement(diveHv.x, mv.y, diveHv.z);
             diveHv = diveHv.scale(0.985);
             p.setSprinting(false);
-            if (diveTicks > 3 && p.onGround()) { diving = false; p.setForcedPose(null); startProne(); }
-            else if (diveTicks > 80) { diving = false; p.setForcedPose(null); }
+            if (diveTicks > 3 && p.onGround()) { diving = false; startProne(); shakeTicks = 10; }
+            else if (diveTicks > 80) { diving = false; }
         }
         // sprinting cancels crouch
         if (p.isSprinting() && crouch) crouch = false;
@@ -122,7 +116,6 @@ public class StanceController {
         diveHv = dir.scale(hs);
         p.setSprinting(false);
         p.setDeltaMovement(diveHv.x, 0.42, diveHv.z);
-        p.setForcedPose(Pose.SWIMMING);
         diving = true;
         diveTicks = 0;
         cooldown = 30;

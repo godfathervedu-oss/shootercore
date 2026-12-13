@@ -29,9 +29,10 @@ public class HandsTuneScreen extends Screen {
 
     @Override
     protected void init() {
-        slider(40, "Height", ClientConfig.HAND_HEIGHT, -100, 200);
+        slider(40, "Height", ClientConfig.HAND_HEIGHT, -150, 100);
         slider(64, "Spread", ClientConfig.HAND_SPREAD, -50, 100);
-        slider(88, "Tilt", ClientConfig.HAND_TILT, -80, 80);
+        slider(112, "Distance", ClientConfig.HAND_DEPTH, 30, 200);
+        slider(88, "Lean", ClientConfig.HAND_TILT, -60, 60);
         this.addRenderableWidget(Button.builder(Component.literal("Done"), b -> this.onClose())
                 .bounds(this.width / 2 - 50, this.height - 28, 100, 20).build());
     }

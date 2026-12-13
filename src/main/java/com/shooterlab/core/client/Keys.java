@@ -19,14 +19,11 @@ public class Keys {
             InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_F4, CAT);
     public static final KeyMapping CYCLE = new KeyMapping("key.shootercore.view_cycle", KeyConflictContext.IN_GAME,
             InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_F5, CAT);
-    public static final KeyMapping PRONE_DIVE = new KeyMapping("key.shootercore.prone_dive", KeyConflictContext.IN_GAME,
-            InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_Z, CAT);
 
     @SubscribeEvent
     public static void register(RegisterKeyMappingsEvent e) {
         e.register(STANCE);
         e.register(SHOULDER);
         e.register(CYCLE);
-        e.register(PRONE_DIVE);
     }
 }
