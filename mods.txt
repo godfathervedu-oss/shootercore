@@ -1,4 +1,4 @@
-tacz-first-to-third
-tacz-fixes
-tactical-movement
+cf:tacz-first-to-third-animations
 cf:tacz-animation-additions
+cf:tacz-first-to-third
+cf:locknar-tacz-animation-additions
