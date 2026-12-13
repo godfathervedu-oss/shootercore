@@ -48,9 +48,11 @@ public class ShooterSettingsScreen extends Screen {
             Profiler.start(20);
             b.active = false;
         }).bounds(cx - 100, 102, 200, 20).build());
+        this.addRenderableWidget(Button.builder(Component.literal("Parachute hands position..."),
+                b -> this.minecraft.setScreen(new HandsTuneScreen(this))).bounds(cx - 100, 126, 200, 20).build());
         List<List<KeyMapping>> groups = KeybindDoctor.conflicts();
         conflictCount = groups.size();
-        int y = 150;
+        int y = 174;
         int shown = 0;
         for (List<KeyMapping> g : groups) {
             if (shown >= 8 || y > this.height - 50) break;
@@ -79,7 +81,7 @@ public class ShooterSettingsScreen extends Screen {
         g.drawCenteredString(this.font, this.title, this.width / 2, 10, 0xFFFFFF);
         g.drawCenteredString(this.font, conflictCount == 0 ? "No key conflicts" :
                 "Key conflicts: " + conflictCount + " (click an action to unbind it from the shared key)",
-                this.width / 2, 130, conflictCount == 0 ? 0x55FF55 : 0xFFAA00);
+                this.width / 2, 152, conflictCount == 0 ? 0x55FF55 : 0xFFAA00);
         super.render(g, mx, my, pt);
     }
 

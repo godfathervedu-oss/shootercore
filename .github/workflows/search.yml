@@ -1,0 +1,13 @@
+name: search-mods
+on: { workflow_dispatch: {} }
+permissions: { contents: write }
+jobs:
+  s:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tools/search_mods.py
+      - env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          gh release delete search -y --cleanup-tag || true
+          gh release create search search.json --prerelease --title "search" --notes "x"
