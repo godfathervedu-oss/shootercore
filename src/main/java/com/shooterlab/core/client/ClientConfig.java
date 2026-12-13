@@ -7,7 +7,7 @@ public class ClientConfig {
     public static final ForgeConfigSpec.IntValue THIRD_PERSON_FOV;
     public static final ForgeConfigSpec.BooleanValue SPRINT_TOGGLE;
     public static final ForgeConfigSpec.IntValue HOLD_TICKS;
-    public static final ForgeConfigSpec.BooleanValue UNIFIED_EPIC, BLOCK_DEFAULT_THIRD, CHUTE_THIRD_PERSON;
+    public static final ForgeConfigSpec.BooleanValue UNIFIED_EPIC, BLOCK_DEFAULT_THIRD, CHUTE_THIRD_PERSON, GUN_VANILLA_ARMS;
     public static final ForgeConfigSpec.BooleanValue PRESET_APPLIED;
     public static final ForgeConfigSpec.BooleanValue PERF_APPLIED;
     static {
@@ -24,6 +24,7 @@ public class ClientConfig {
         b.pop();
         b.push("animation");
         UNIFIED_EPIC = b.comment("Third person uses Epic Fight animations (also with guns); first person stays vanilla/TaCZ.").define("unifiedEpicThirdPerson", true);
+        GUN_VANILLA_ARMS = b.comment("Holding a gun in third person: use the vanilla model with TaCZ First-to-Third arms instead of Epic Arsenal poses (needs the optional First-to-Third jar).").define("gunVanillaArms", false);
         b.pop();
         b.push("camera");
         BLOCK_DEFAULT_THIRD = b.comment("Never show Minecraft's default third person; only first person, shoulder view and front view.").define("blockDefaultThirdPerson", true);

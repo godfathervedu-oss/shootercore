@@ -33,7 +33,8 @@ public class ModeController {
         if (p == null || !ClientConfig.UNIFIED_EPIC.get() || !EpicLink.present()) return;
         if (cooldown > 0) { cooldown--; return; }
         boolean first = mc.options.getCameraType().isFirstPerson();
-        boolean wantEpic = !(first && holdingGun(p));
+        boolean gun = holdingGun(p);
+        boolean wantEpic = !(first && gun) && !(gun && ClientConfig.GUN_VANILLA_ARMS.get());
         if (wantEpic != EpicLink.isEpic()) { EpicLink.setEpic(wantEpic); cooldown = 6; }
     }
 }

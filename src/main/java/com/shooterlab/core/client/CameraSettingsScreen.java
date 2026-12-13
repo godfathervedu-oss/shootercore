@@ -60,6 +60,9 @@ public class CameraSettingsScreen extends Screen {
         this.addRenderableWidget(Button.builder(Component.literal("Epic Fight third-person animations: " + (ClientConfig.UNIFIED_EPIC.get() ? "ON" : "OFF")), b -> {
             ClientConfig.UNIFIED_EPIC.set(!ClientConfig.UNIFIED_EPIC.get()); ClientConfig.SPEC.save(); this.rebuildWidgets();
         }).bounds(cx - 100, 164, 200, 20).build());
+        this.addRenderableWidget(Button.builder(Component.literal("Gun arms in 3rd person: " + (ClientConfig.GUN_VANILLA_ARMS.get() ? "First-to-Third" : "Epic Arsenal")), b -> {
+            ClientConfig.GUN_VANILLA_ARMS.set(!ClientConfig.GUN_VANILLA_ARMS.get()); ClientConfig.SPEC.save(); this.rebuildWidgets();
+        }).bounds(cx - 100, 188, 200, 20).build());
         this.addRenderableWidget(Button.builder(Component.literal("Done"), b -> this.onClose()).bounds(cx - 50, this.height - 28, 100, 20).build());
     }
 
