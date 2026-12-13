@@ -44,7 +44,9 @@ public class MotionBridge {
                 DIVE = field(pm, "DIVE"); SKY_DIVE = field(pm, "SKY_DIVE"); FAST_RUN = field(pm, "FAST_RUN"); SLIDING = field(pm, "SLIDING");
                 RUN = field("yesman.epicfight.api.animation.LivingMotions", "RUN");
                 Consumer<Object> handler = MotionBridge::handle;
-                MinecraftForge.EVENT_BUS.addListener(EventPriority.LOWEST, false, (Class) ev, handler);
+                java.lang.reflect.Method add = net.minecraftforge.eventbus.api.IEventBus.class.getMethod("addListener",
+                        EventPriority.class, boolean.class, Class.class, Consumer.class);
+                add.invoke(MinecraftForge.EVENT_BUS, EventPriority.LOWEST, false, ev, handler);
             } catch (Throwable t) {
                 // Epic Fight / Epic ParCool not present: nothing to bridge
             }
