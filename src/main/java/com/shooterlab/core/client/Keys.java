@@ -15,12 +15,18 @@ public class Keys {
     public static final String CAT = "key.categories.shootercore";
     public static final KeyMapping STANCE = new KeyMapping("key.shootercore.stance", KeyConflictContext.IN_GAME,
             InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_C, CAT);
-    public static final KeyMapping SHOULDER = new KeyMapping("key.shootercore.shoulder", KeyConflictContext.IN_GAME,
-            InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_GRAVE_ACCENT, CAT);
+    public static final KeyMapping SHOULDER = new KeyMapping("key.shootercore.shoulder_view", KeyConflictContext.IN_GAME,
+            InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_F4, CAT);
+    public static final KeyMapping CYCLE = new KeyMapping("key.shootercore.view_cycle", KeyConflictContext.IN_GAME,
+            InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_F5, CAT);
+    public static final KeyMapping PRONE_DIVE = new KeyMapping("key.shootercore.prone_dive", KeyConflictContext.IN_GAME,
+            InputConstants.Type.KEYSYM, GLFW.GLFW_KEY_Z, CAT);
 
     @SubscribeEvent
     public static void register(RegisterKeyMappingsEvent e) {
         e.register(STANCE);
         e.register(SHOULDER);
+        e.register(CYCLE);
+        e.register(PRONE_DIVE);
     }
 }

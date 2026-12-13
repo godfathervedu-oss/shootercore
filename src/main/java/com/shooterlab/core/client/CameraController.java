@@ -1,0 +1,103 @@
+package com.shooterlab.core.client;
+
+import com.shooterlab.core.ShooterCore;
+import net.minecraft.client.CameraType;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+
+import java.lang.reflect.Method;
+
+/**
+ * The only camera controller in the pack (Epic Arsenal's and TaCZ Addon's camera logic are switched off).
+ *  F5 : cycle first person -> shoulder view -> third person front
+ *  F4 : first person <-> shoulder view
+ *  Aiming: goes to first person, and returns to the exact view you had when you stop aiming.
+ */
+@Mod.EventBusSubscriber(modid = ShooterCore.MODID, value = Dist.CLIENT)
+public class CameraController {
+    private static Method opFrom, isAim, ssGet, ssChange, perspCurrent;
+    private static Class<?> perspClass;
+    private static boolean init, ssOk, tzOk;
+    private static String saved = null;
+    private static boolean prevAim;
+
+    private static void init() {
+        if (init) return;
+        init = true;
+        try {
+            Class<?> op = Class.forName("com.tacz.guns.api.client.gameplay.IClientPlayerGunOperator");
+            opFrom = op.getMethod("fromLocalPlayer", LocalPlayer.class);
+            isAim = op.getMethod("isAim");
+            tzOk = true;
+        } catch (Throwable t) { tzOk = false; }
+        try {
+            Class<?> ss = Class.forName("com.github.exopandora.shouldersurfing.api.client.ShoulderSurfing");
+            ssGet = ss.getMethod("getInstance");
+            perspClass = Class.forName("com.github.exopandora.shouldersurfing.api.model.Perspective");
+            perspCurrent = perspClass.getMethod("current");
+            ssChange = Class.forName("com.github.exopandora.shouldersurfing.api.client.IShoulderSurfing").getMethod("changePerspective", perspClass);
+            ssOk = true;
+        } catch (Throwable t) { ssOk = false; }
+    }
+
+    private static boolean aiming(LocalPlayer p) {
+        if (!tzOk) return false;
+        try { return (Boolean) isAim.invoke(opFrom.invoke(null, p)); } catch (Throwable t) { return false; }
+    }
+
+    static String current() {
+        Minecraft mc = Minecraft.getInstance();
+        if (ssOk) { try { return String.valueOf(perspCurrent.invoke(null)); } catch (Throwable ignored) { } }
+        return switch (mc.options.getCameraType()) {
+            case FIRST_PERSON -> "FIRST_PERSON";
+            case THIRD_PERSON_BACK -> "THIRD_PERSON_BACK";
+            default -> "THIRD_PERSON_FRONT";
+        };
+    }
+
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    static void set(String name) {
+        Minecraft mc = Minecraft.getInstance();
+        if (ssOk) {
+            try {
+                ssChange.invoke(ssGet.invoke(null), Enum.valueOf((Class<Enum>) perspClass, name));
+                return;
+            } catch (Throwable ignored) { }
+        }
+        mc.options.setCameraType(name.equals("FIRST_PERSON") ? CameraType.FIRST_PERSON
+                : name.equals("THIRD_PERSON_FRONT") ? CameraType.THIRD_PERSON_FRONT : CameraType.THIRD_PERSON_BACK);
+    }
+
+    @SubscribeEvent
+    public static void onTick(TickEvent.ClientTickEvent e) {
+        if (e.phase != TickEvent.Phase.END) return;
+        Minecraft mc = Minecraft.getInstance();
+        LocalPlayer p = mc.player;
+        if (p == null) return;
+        init();
+        while (Keys.SHOULDER.consumeClick()) {
+            set(current().equals("SHOULDER_SURFING") ? "FIRST_PERSON" : "SHOULDER_SURFING");
+            saved = null;
+        }
+        while (Keys.CYCLE.consumeClick()) {
+            String c = current();
+            if (c.equals("FIRST_PERSON")) set(ssOk ? "SHOULDER_SURFING" : "THIRD_PERSON_BACK");
+            else if (c.equals("SHOULDER_SURFING") || c.equals("THIRD_PERSON_BACK")) set("THIRD_PERSON_FRONT");
+            else set("FIRST_PERSON");
+            saved = null;
+        }
+        boolean aim = aiming(p);
+        if (aim && !prevAim) {
+            String c = current();
+            if (!c.equals("FIRST_PERSON")) { saved = c; set("FIRST_PERSON"); }
+        } else if (!aim && prevAim && saved != null) {
+            set(saved);
+            saved = null;
+        }
+        prevAim = aim;
+    }
+}

@@ -23,9 +23,9 @@ public class ClientConfig {
                 .defineInRange("holdTicksV2", 10, 3, 30);
         b.pop();
         b.push("parachuteHands");
-        HAND_HEIGHT = b.comment("First-person parachute hands: height (percent of a block)").defineInRange("height", 55, -100, 200);
-        HAND_SPREAD = b.comment("First-person parachute hands: spread").defineInRange("spread", 10, -50, 100);
-        HAND_TILT = b.comment("First-person parachute hands: tilt degrees").defineInRange("tilt", -25, -80, 80);
+        HAND_HEIGHT = b.comment("First-person parachute hands: height (percent of a block)").defineInRange("height2", 8, -100, 200);
+        HAND_SPREAD = b.comment("First-person parachute hands: spread").defineInRange("spread2", -30, -80, 100);
+        HAND_TILT = b.comment("First-person parachute hands: tilt degrees").defineInRange("tilt2", 0, -80, 80);
         b.pop();
         b.push("internal");
         PRESET_APPLIED = b.define("keyPresetApplied", false);

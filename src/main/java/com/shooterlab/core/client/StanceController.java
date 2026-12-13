@@ -40,6 +40,13 @@ public class StanceController {
         KeyMapping slide = CodArmorLink.slideKey();
         if (p == null || mc.screen != null) { prevDown = false; return; }
         if (cooldown > 0) cooldown--;
+        while (Keys.PRONE_DIVE.consumeClick()) {
+            if (diving) continue;
+            int st0 = CodArmorLink.state();
+            if (running(p) && cooldown == 0 && p.onGround()) dive(p);
+            else if (proneVirtual) proneVirtual = false;
+            else if (st0 != 8 && st0 != 7) { crouch = false; startProne(); }
+        }
         boolean down = Keys.STANCE.isDown();
         if (down && !prevDown) { held = 0; holdFired = false; runningAtPress = running(p); }
         if (down) {

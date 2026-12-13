@@ -26,13 +26,18 @@ public class KeybindManager {
             "key.epicfight.switch_vanilla_model_debug",
             // replaced by the single C stance key
             "key.codarmormod.slide", "key.feimamovemod.slide", "key.feimamovemod.prone", "key.tacz.crawl.desc",
-            "key.sneak"));
+            "key.sneak", "key.parcool.Crawl",
+            // camera is controlled by Shooter Core (F5 cycle, F4 shoulder view)
+            "key.togglePerspective", "key.shouldersurfing.toggle_first_person",
+            "key.shouldersurfing.toggle_third_person_front", "key.shouldersurfing.toggle_third_person_back"));
 
     private static final Map<String, String> PRESET = new LinkedHashMap<>();
     static {
         PRESET.put("key.sprint", "key.keyboard.left.shift");
         PRESET.put("key.shootercore.stance", "key.keyboard.c");
-        PRESET.put("key.shootercore.shoulder", "key.keyboard.grave.accent");
+        PRESET.put("key.shootercore.shoulder_view", "key.keyboard.f4");
+        PRESET.put("key.shootercore.view_cycle", "key.keyboard.f5");
+        PRESET.put("key.shootercore.prone_dive", "key.keyboard.z");
         PRESET.put("key.epicfight.switch_mode", "key.keyboard.y");
     }
 
