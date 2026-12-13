@@ -1,6 +1,4 @@
-particle-core
-cull-leaves
-packet-fixer
-fast-paintings
-ai-improvements
-starlight-forge
+moonlight
+midnightlib
+smoothplayeranimations
+cf:parcool-compatibility-addon
