@@ -48,8 +48,8 @@ public class ShooterSettingsScreen extends Screen {
             Profiler.start(20);
             b.active = false;
         }).bounds(cx - 100, 102, 200, 20).build());
-        this.addRenderableWidget(Button.builder(Component.literal("Parachute hands position..."),
-                b -> this.minecraft.setScreen(new HandsTuneScreen(this))).bounds(cx - 100, 126, 200, 20).build());
+        this.addRenderableWidget(Button.builder(Component.literal("Camera / shoulder offsets / Epic Fight animations..."),
+                b -> this.minecraft.setScreen(new CameraSettingsScreen(this))).bounds(cx - 100, 126, 200, 20).build());
         List<List<KeyMapping>> groups = KeybindDoctor.conflicts();
         conflictCount = groups.size();
         int y = 174;

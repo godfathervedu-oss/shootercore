@@ -6,7 +6,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.Input;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.util.Mth;
-import net.minecraft.world.entity.Pose;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
@@ -16,18 +15,17 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 /**
- * One key (C) for crouch / prone / slide / dive, CoD style:
- *  idle or walking: tap = crouch toggle, hold = prone
- *  running:         tap = slide,         hold = dolphin dive
- * Slide and prone are executed by CodArmor's movement system (synthetic key presses);
- * crouch and dive are done here.
+ * One key (C):
+ *   idle / walking : tap = crouch toggle, hold = prone      (prone = ParCool crawl, Epic Fight crawl animations)
+ *   running        : tap = slide,         hold = dive       (slide = ParCool slide, Epic Fight slide animation)
+ * Slide / crawl are started by pressing ParCool's (unbound) Crawl key from here. The dive is simulated here and shown with
+ * Epic Fight's DIVE motion (see MotionBridge). CodArmor is only used for tactical sprint, freefall, parachute, hang, mantle.
  */
 @Mod.EventBusSubscriber(modid = ShooterCore.MODID, value = Dist.CLIENT)
 public class StanceController {
     static boolean prevDown, holdFired, runningAtPress, crouch, proneVirtual, diving;
-    private static Vec3 diveHv = Vec3.ZERO;
-    static int held, pulse, diveTicks, proneGrace, cooldown;
-    static int shakeTicks;
+    static Vec3 diveHv = Vec3.ZERO;
+    static int held, codPulse, crawlPulse, diveTicks, cooldown, shakeTicks, landedTicks;
 
     private static boolean running(LocalPlayer p) {
         return p.isSprinting() || CodArmorLink.tacSprinting();
@@ -38,7 +36,6 @@ public class StanceController {
         if (e.phase != TickEvent.Phase.START) return;
         Minecraft mc = Minecraft.getInstance();
         LocalPlayer p = mc.player;
-        KeyMapping slide = CodArmorLink.slideKey();
         if (p == null || mc.screen != null) { prevDown = false; return; }
         if (cooldown > 0) cooldown--;
         boolean down = Keys.STANCE.isDown();
@@ -50,17 +47,18 @@ public class StanceController {
         if (!down && prevDown && !holdFired) onTap(p);
         prevDown = down;
 
-        // synthetic CodArmor slide key: short pulse for slide, steady hold for prone
-        if (slide != null) {
-            if (pulse > 0) { slide.setDown(true); pulse--; }
-            else slide.setDown(proneVirtual);
-        }
-        // leave prone when CodArmor leaves its prone state (jump etc.)
-        if (proneVirtual) {
-            if (proneGrace > 0) proneGrace--;
-            else if (CodArmorLink.present() && CodArmorLink.state() != 5) proneVirtual = false;
-        }
-        // dolphin dive: after landing, go prone
+        // synthetic key presses
+        KeyMapping cod = CodArmorLink.slideKey();
+        if (cod != null) { cod.setDown(codPulse > 0); if (codPulse > 0) codPulse--; }
+        KeyMapping crawl = ParcoolLink.crawlKey();
+        if (crawl != null) { crawl.setDown(crawlPulse > 0 || proneVirtual); if (crawlPulse > 0) crawlPulse--; }
+
+        if (proneVirtual && mc.options.keyJump.isDown()) proneVirtual = false;
+        if (p.isSprinting() && crouch) crouch = false;
+        // double-tap-W sprint stays a NORMAL sprint: only Shift sprints may become tactical
+        if (p.isSprinting() && !CodArmorLink.tacSprinting() && !SprintController.shiftIntent()) CodArmorLink.blockTacSprint();
+
+        // dolphin dive physics: momentum from your running speed, no air control, lands into prone
         if (diving) {
             diveTicks++;
             Vec3 mv = p.getDeltaMovement();
@@ -68,39 +66,28 @@ public class StanceController {
             p.setDeltaMovement(diveHv.x, mv.y, diveHv.z);
             diveHv = diveHv.scale(0.985);
             p.setSprinting(false);
-            if (diveTicks > 3 && p.onGround()) { diving = false; startProne(); shakeTicks = 10; }
-            else if (diveTicks > 80) { diving = false; }
+            if (diveTicks > 3 && p.onGround()) { diving = false; shakeTicks = 10; landedTicks = 0; startProne(); }
+            else if (diveTicks > 80) diving = false;
         }
-        // sprinting cancels crouch
-        if (p.isSprinting() && crouch) crouch = false;
-        // Double-tap-W sprint must stay a NORMAL sprint: only Shift-started sprint may become tactical.
-        if (p.isSprinting() && !CodArmorLink.tacSprinting() && !SprintController.shiftIntent()) CodArmorLink.blockTacSprint();
+        if (!diving && landedTicks < 40) landedTicks++;
     }
 
     private static void onTap(LocalPlayer p) {
         if (diving) return;
         int st = CodArmorLink.state();
-        if (CodArmorLink.present() && (st == 8 || st == 7 || st == 6 || st == 1)) { pulse = 2; return; } // cut parachute / let go / end slide
-        if (runningAtPress) {
-            if (CodArmorLink.present() && CodArmorLink.slideKey() != null) pulse = 2;
-        } else if (proneVirtual) {
-            proneVirtual = false;
-        } else {
-            crouch = !crouch;
-        }
+        if (CodArmorLink.present() && (st == 8 || st == 7 || st == 6 || st == 1)) { codPulse = 2; return; } // cut parachute / let go / end slide
+        if (runningAtPress) { crawlPulse = 3; }       // ParCool slide
+        else if (proneVirtual) proneVirtual = false;
+        else crouch = !crouch;
     }
 
     private static void onHold(LocalPlayer p) {
         if (proneVirtual) { proneVirtual = false; return; }
-        if (runningAtPress && cooldown == 0 && p.onGround()) dive(p);
-        else if (!runningAtPress) { crouch = false; startProne(); }
+        if (runningAtPress) { if (cooldown == 0 && p.onGround()) dive(p); }
+        else { crouch = false; startProne(); }
     }
 
-    private static void startProne() {
-        if (!CodArmorLink.present()) return;
-        proneVirtual = true;
-        proneGrace = 6;
-    }
+    private static void startProne() { proneVirtual = true; }
 
     private static void dive(LocalPlayer p) {
         Vec3 mv = p.getDeltaMovement();
@@ -112,7 +99,7 @@ public class StanceController {
             dir = new Vec3(look.x, 0, look.z);
             dir = dir.lengthSqr() < 1.0E-4 ? Vec3.ZERO : dir.normalize();
         }
-        double hs = Mth.clamp(sp * 1.45 + 0.24, 0.5, 1.15); // faster run (tactical sprint) = longer dive
+        double hs = Mth.clamp(sp * 1.45 + 0.24, 0.5, 1.15);
         diveHv = dir.scale(hs);
         p.setSprinting(false);
         p.setDeltaMovement(diveHv.x, 0.42, diveHv.z);

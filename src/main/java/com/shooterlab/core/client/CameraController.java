@@ -6,6 +6,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
@@ -79,6 +80,23 @@ public class CameraController {
                 : name.equals("THIRD_PERSON_FRONT") ? CameraType.THIRD_PERSON_FRONT : CameraType.THIRD_PERSON_BACK);
     }
 
+    private static boolean chuteWas;
+    private static String chuteSaved;
+
+    /** Runs before every rendered frame: Minecraft's default third person can never be on screen. */
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public static void onRender(TickEvent.RenderTickEvent e) {
+        if (e.phase != TickEvent.Phase.START || !ClientConfig.BLOCK_DEFAULT_THIRD.get()) return;
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null || mc.screen != null) return;
+        init();
+        if (!ssOk) return;
+        if (current().equals("THIRD_PERSON_BACK")) {
+            String target = saved != null ? saved : (aiming(mc.player) ? "FIRST_PERSON" : "SHOULDER_SURFING");
+            set(target);
+        }
+    }
+
     @SubscribeEvent
     public static void onTick(TickEvent.ClientTickEvent e) {
         if (e.phase != TickEvent.Phase.END) return;
@@ -97,6 +115,10 @@ public class CameraController {
             else set("FIRST_PERSON");
             saved = null;
         }
+        boolean chute = ClientConfig.CHUTE_THIRD_PERSON.get() && CodArmorLink.present() && (CodArmorLink.state() == 7 || CodArmorLink.state() == 8);
+        if (chute && !chuteWas) { chuteSaved = current(); if (!chuteSaved.equals("SHOULDER_SURFING")) set("SHOULDER_SURFING"); }
+        else if (!chute && chuteWas && chuteSaved != null) { set(chuteSaved); chuteSaved = null; }
+        chuteWas = chute;
         boolean aim = aiming(p);
         String c = current();
         if (!aim && enforce == 0) lastStable = c;
