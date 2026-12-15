@@ -25,6 +25,7 @@ public class CameraController {
     private static int enforce, stable;
     private static Class<?> perspClass;
     private static boolean init, ssOk, tzOk;
+    static volatile boolean aimNow;
     private static String saved = null;
     private static boolean prevAim;
 
@@ -80,12 +81,22 @@ public class CameraController {
                 : name.equals("THIRD_PERSON_FRONT") ? CameraType.THIRD_PERSON_FRONT : CameraType.THIRD_PERSON_BACK);
     }
 
+    static void reset() {
+        if (chuteFirst) { SsrOffsets.set("offsetX", ox); SsrOffsets.set("offsetY", oy); SsrOffsets.set("offsetZ", oz); }
+        if (reActive) { SsrOffsets.set("offsetX", rx); SsrOffsets.set("offsetZ", rz); }
+        chuteFirst = reActive = chuteWas = false; saved = null; enforce = 0; aimNow = false; prevAim = false;
+    }
+
     private static boolean chuteWas, chuteFirst, reActive;
     private static double ox, oy, oz, rx, rz;
 
     /** Runs before every rendered frame: Minecraft's default third person can never be on screen. */
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void onRender(TickEvent.RenderTickEvent e) {
+        try { render0(e); } catch (Throwable ignored) { }
+    }
+
+    private static void render0(TickEvent.RenderTickEvent e) {
         if (e.phase != TickEvent.Phase.START || !ClientConfig.BLOCK_DEFAULT_THIRD.get()) return;
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.screen != null) return;
@@ -99,6 +110,10 @@ public class CameraController {
 
     @SubscribeEvent
     public static void onTick(TickEvent.ClientTickEvent e) {
+        try { onTick0(e); } catch (Throwable ignored) { }
+    }
+
+    private static void onTick0(TickEvent.ClientTickEvent e) {
         if (e.phase != TickEvent.Phase.END) return;
         Minecraft mc = Minecraft.getInstance();
         LocalPlayer p = mc.player;
@@ -155,5 +170,6 @@ public class CameraController {
         }
         if (aim) enforce = 0;
         prevAim = aim;
+        aimNow = aim;
     }
 }

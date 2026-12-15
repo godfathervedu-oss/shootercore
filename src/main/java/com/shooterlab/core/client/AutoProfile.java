@@ -24,6 +24,10 @@ public class AutoProfile {
 
     @SubscribeEvent
     public static void onTick(TickEvent.ClientTickEvent e) {
+        try { onTick0(e); } catch (Throwable ignored) { }
+    }
+
+    private static void onTick0(TickEvent.ClientTickEvent e) {
         if (e.phase != TickEvent.Phase.END) return;
         Minecraft mc = Minecraft.getInstance();
         LocalPlayer p = mc.player;

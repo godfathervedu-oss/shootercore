@@ -9,33 +9,37 @@ import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
 /**
- * Single owner of Epic Fight's mode:
- *  third person -> Epic Fight mode (Epic Fight / Epic ParCool / Epic Arsenal animations, bendable joints)
- *  first person holding a TaCZ gun -> vanilla mode (TaCZ's own first-person gun animations)
- * Nothing else may switch the mode (the Epic-TaCZ compat tick is switched off).
+ * Single owner of Epic Fight's mode.
+ *  EPIC (Epic Fight / Epic ParCool / Epic Arsenal animations): ordinary movement and tactical sprint in third person.
+ *  VANILLA (original animation + hitbox match): first person with a gun, and every CodArmor movement state
+ *          (slide, prone, dolphin dive, mantle, hang, freefall, parachute), because those poses were made for the vanilla model.
  */
 @Mod.EventBusSubscriber(modid = ShooterCore.MODID, value = Dist.CLIENT)
 public class ModeController {
-    private static Class<?> iGun;
-    private static boolean init;
     private static int cooldown;
 
-    static boolean holdingGun(LocalPlayer p) {
-        if (true) return ScopeUtil.holdingGun(p);
-        if (!init) { init = true; try { iGun = Class.forName("com.tacz.guns.api.item.IGun"); } catch (Throwable t) { iGun = null; } }
-        return iGun != null && iGun.isInstance(p.getMainHandItem().getItem());
+    static boolean holdingGun(LocalPlayer p) { return ScopeUtil.holdingGun(p); }
+
+    static boolean movementOwnsPose() {
+        int st = CodArmorLink.present() ? CodArmorLink.state() : 0;
+        return (st != 0 && st != 2) || StanceController.diving || StanceController.proneVirtual || StanceController.landedTicks < 15;
     }
 
     @SubscribeEvent
     public static void onTick(TickEvent.ClientTickEvent e) {
+        try { tick0(e); } catch (Throwable ignored) { }
+    }
+
+    private static void tick0(TickEvent.ClientTickEvent e) {
         if (e.phase != TickEvent.Phase.START) return;
         Minecraft mc = Minecraft.getInstance();
         LocalPlayer p = mc.player;
         if (p == null || !ClientConfig.UNIFIED_EPIC.get() || !EpicLink.present()) return;
         if (cooldown > 0) { cooldown--; return; }
-        boolean first = mc.options.getCameraType().isFirstPerson();
+        boolean movement = movementOwnsPose();
         boolean gun = holdingGun(p);
-        boolean wantEpic = !(first && gun) && !(gun && ClientConfig.GUN_VANILLA_ARMS.get());
-        if (wantEpic != EpicLink.isEpic()) { EpicLink.setEpic(wantEpic); cooldown = 6; }
+        boolean first = mc.options.getCameraType().isFirstPerson();
+        boolean wantEpic = !movement && !(first && gun) && !(gun && ClientConfig.GUN_VANILLA_ARMS.get());
+        if (wantEpic != EpicLink.isEpic()) { EpicLink.setEpic(wantEpic); cooldown = movement ? 1 : 6; }
     }
 }

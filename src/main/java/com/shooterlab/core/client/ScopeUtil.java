@@ -3,6 +3,7 @@ package com.shooterlab.core.client;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
+import net.minecraftforge.registries.ForgeRegistries;
 
 import java.lang.reflect.Method;
 
@@ -27,6 +28,10 @@ public class ScopeUtil {
 
     public static boolean holdingGun(LocalPlayer p) {
         init();
+        try {
+            ResourceLocation k = ForgeRegistries.ITEMS.getKey(p.getMainHandItem().getItem());
+            if (k != null && k.getNamespace().equals("superbwarfare") && GunStyleSetup.isSbwGun(k.getPath())) return true;
+        } catch (Throwable ignored) { }
         if (!ok) return false;
         try { return getGun.invoke(null, p.getMainHandItem()) != null; } catch (Throwable t) { return false; }
     }

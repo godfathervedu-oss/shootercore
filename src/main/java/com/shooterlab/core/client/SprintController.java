@@ -17,6 +17,10 @@ public class SprintController {
 
     @SubscribeEvent
     public static void onTick(TickEvent.ClientTickEvent e) {
+        try { onTick0(e); } catch (Throwable ignored) { }
+    }
+
+    private static void onTick0(TickEvent.ClientTickEvent e) {
         if (e.phase != TickEvent.Phase.START) return;
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.screen != null) { prev = false; intent = false; return; }

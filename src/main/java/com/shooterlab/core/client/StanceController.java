@@ -25,15 +25,25 @@ import net.minecraftforge.fml.common.Mod;
 public class StanceController {
     static boolean prevDown, holdFired, runningAtPress, crouch, proneVirtual, diving;
     static Vec3 diveHv = Vec3.ZERO;
-    static int held, codPulse, crawlPulse, diveTicks, cooldown, shakeTicks, landedTicks, predTicks = 99;
-    static double diveStartY;
+    static int held, codPulse, diveTicks, cooldown, shakeTicks, landedTicks = 99, proneGrace;
 
     private static boolean running(LocalPlayer p) {
         return p.isSprinting() || CodArmorLink.tacSprinting();
     }
 
+    static void reset() {
+        prevDown = holdFired = crouch = proneVirtual = diving = false;
+        held = codPulse = diveTicks = shakeTicks = proneGrace = 0;
+        landedTicks = 99;
+        diveHv = Vec3.ZERO;
+    }
+
     @SubscribeEvent
     public static void onTick(TickEvent.ClientTickEvent e) {
+        try { tick0(e); } catch (Throwable ignored) { }
+    }
+
+    private static void tick0(TickEvent.ClientTickEvent e) {
         if (e.phase != TickEvent.Phase.START) return;
         Minecraft mc = Minecraft.getInstance();
         LocalPlayer p = mc.player;
@@ -50,11 +60,12 @@ public class StanceController {
 
         // synthetic key presses
         KeyMapping cod = CodArmorLink.slideKey();
-        if (cod != null) { cod.setDown(codPulse > 0); if (codPulse > 0) codPulse--; }
-        KeyMapping crawl = ParcoolLink.crawlKey();
-        if (crawl != null) { crawl.setDown(crawlPulse > 0 || proneVirtual); if (crawlPulse > 0) crawlPulse--; }
+        if (cod != null) { cod.setDown(codPulse > 0 || proneVirtual); if (codPulse > 0) codPulse--; }
 
-        if (proneVirtual && mc.options.keyJump.isDown()) proneVirtual = false;
+        if (proneVirtual) {
+            if (proneGrace > 0) proneGrace--;
+            else if (CodArmorLink.present() && CodArmorLink.state() != 5) proneVirtual = false;   // CodArmor left prone (jump etc.)
+        }
         if (p.isSprinting() && crouch) crouch = false;
         // double-tap-W sprint stays a NORMAL sprint: only Shift sprints may become tactical
         if (p.isSprinting() && !CodArmorLink.tacSprinting() && !SprintController.shiftIntent()) CodArmorLink.blockTacSprint();
@@ -66,13 +77,8 @@ public class StanceController {
             if (p.horizontalCollision) diveHv = Vec3.ZERO;
             p.setDeltaMovement(diveHv.x, mv.y, diveHv.z);
             diveHv = diveHv.scale(0.985);
-            {   // ticks until we touch the ground (used to blend the dive animation into prone before landing)
-                double y = p.getY(), vy = mv.y; int n = 0;
-                while (y > diveStartY + 0.02 && n < 40) { y += vy; vy = (vy - 0.08) * 0.98; n++; }
-                predTicks = mv.y < 0 ? n : 99;
-            }
             p.setSprinting(false);
-            if (diveTicks > 3 && p.onGround()) { diving = false; shakeTicks = 10; landedTicks = 0; predTicks = 99; startProne(); }
+            if (diveTicks > 3 && p.onGround()) { diving = false; shakeTicks = 10; landedTicks = 0; startProne(); }
             else if (diveTicks > 80) diving = false;
         }
         if (!diving && landedTicks < 40) landedTicks++;
@@ -82,7 +88,7 @@ public class StanceController {
         if (diving) return;
         int st = CodArmorLink.state();
         if (CodArmorLink.present() && (st == 8 || st == 7 || st == 6 || st == 1)) { codPulse = 2; return; } // cut parachute / let go / end slide
-        if (runningAtPress) { codPulse = 2; }       // CodArmor slide, shown with Epic Fight's SLIDING motion
+        if (runningAtPress) { codPulse = 2; }       // CodArmor slide (original, non-clipping pose)
         else if (proneVirtual) proneVirtual = false;
         else crouch = !crouch;
     }
@@ -93,7 +99,7 @@ public class StanceController {
         else { crouch = false; startProne(); }
     }
 
-    private static void startProne() { proneVirtual = true; }
+    private static void startProne() { proneVirtual = true; proneGrace = 6; }
 
     private static void dive(LocalPlayer p) {
         Vec3 mv = p.getDeltaMovement();
@@ -110,8 +116,6 @@ public class StanceController {
         p.setSprinting(false);
         p.setDeltaMovement(diveHv.x, 0.42, diveHv.z);
         diving = true;
-        diveStartY = p.getY();
-        predTicks = 99;
         diveTicks = 0;
         cooldown = 30;
         crouch = false;

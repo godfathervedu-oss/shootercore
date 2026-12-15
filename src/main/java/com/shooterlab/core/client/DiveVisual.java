@@ -20,9 +20,10 @@ public class DiveVisual {
     public static void pre(RenderPlayerEvent.Pre e) {
         pushed = false;
         Minecraft mc = Minecraft.getInstance();
-        if (!StanceController.diving || e.getEntity() != mc.player || EpicLink.isEpic()) return;
+        boolean landing = !StanceController.diving && StanceController.landedTicks < 15 && StanceController.proneVirtual && CodArmorLink.state() != 5;
+        if ((!StanceController.diving && !landing) || e.getEntity() != mc.player) return;
         float t = Math.min(1.0F, (StanceController.diveTicks + e.getPartialTick()) / 9.0F);
-        float lean = 40.0F + 50.0F * t;
+        float lean = StanceController.diving ? 40.0F + 50.0F * t : 90.0F;
         float yaw = Mth.lerp(e.getPartialTick(), mc.player.yRotO, mc.player.getYRot());
         var ps = e.getPoseStack();
         ps.pushPose();

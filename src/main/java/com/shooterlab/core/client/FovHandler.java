@@ -16,8 +16,7 @@ public class FovHandler {
         if (mc.options.getCameraType().isFirstPerson()) return;
         double vanilla = mc.options.fov().get();
         if (vanilla <= 0) return;
-        double m = event.getFOV() / vanilla;                       // speed / sprint modifiers
-        double kept = 1.0 + (m - 1.0) * (ClientConfig.SPRINT_FOV_SCALE.get() / 100.0);
-        event.setFOV(ClientConfig.THIRD_PERSON_FOV.get() * kept);
+        double boost = event.getFOV() - vanilla;                       // sprint / speed boost in degrees
+        event.setFOV(ClientConfig.THIRD_PERSON_FOV.get() + boost * (ClientConfig.SPRINT_FOV_SCALE.get() / 100.0));
     }
 }
