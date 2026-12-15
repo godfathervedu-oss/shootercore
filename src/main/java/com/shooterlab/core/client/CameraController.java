@@ -80,8 +80,8 @@ public class CameraController {
                 : name.equals("THIRD_PERSON_FRONT") ? CameraType.THIRD_PERSON_FRONT : CameraType.THIRD_PERSON_BACK);
     }
 
-    private static boolean chuteWas;
-    private static String chuteSaved;
+    private static boolean chuteWas, chuteFirst, reActive;
+    private static double ox, oy, oz, rx, rz;
 
     /** Runs before every rendered frame: Minecraft's default third person can never be on screen. */
     @SubscribeEvent(priority = EventPriority.HIGHEST)
@@ -116,16 +116,35 @@ public class CameraController {
             saved = null;
         }
         boolean chute = ClientConfig.CHUTE_THIRD_PERSON.get() && CodArmorLink.present() && (CodArmorLink.state() == 7 || CodArmorLink.state() == 8);
-        if (chute && !chuteWas) { chuteSaved = current(); if (!chuteSaved.equals("SHOULDER_SURFING")) set("SHOULDER_SURFING"); }
-        else if (!chute && chuteWas && chuteSaved != null) { set(chuteSaved); chuteSaved = null; }
+        if (chute && !chuteWas) {
+            // keep the view you chose; in first person the camera moves to the eye of the (third-person) body model so the arm animation is visible
+            if (current().equals("FIRST_PERSON")) {
+                chuteFirst = true;
+                ox = SsrOffsets.get("offsetX"); oy = SsrOffsets.get("offsetY"); oz = SsrOffsets.get("offsetZ");
+                SsrOffsets.set("offsetX", 0.0); SsrOffsets.set("offsetY", 0.0); SsrOffsets.set("offsetZ", 0.0);
+                set("SHOULDER_SURFING");
+            }
+        } else if (!chute && chuteWas && chuteFirst) {
+            SsrOffsets.set("offsetX", ox); SsrOffsets.set("offsetY", oy); SsrOffsets.set("offsetZ", oz);
+            set("FIRST_PERSON");
+            chuteFirst = false;
+        }
         chuteWas = chute;
         boolean aim = aiming(p);
         String c = current();
         if (!aim && enforce == 0) lastStable = c;
+        boolean reAim = ClientConfig.RE_AIM.get() && ScopeUtil.holdingGun(p) && !ScopeUtil.holdingScopedGun(p) && !chuteFirst;
         if (aim && !prevAim) {
             enforce = 0;
-            if (!lastStable.equals("FIRST_PERSON")) { saved = lastStable; if (!c.equals("FIRST_PERSON")) set("FIRST_PERSON"); }
+            if (reAim && !lastStable.equals("FIRST_PERSON")) {            // iron sights: stay in third person, Resident Evil style
+                saved = null;
+                rx = SsrOffsets.get("offsetX"); rz = SsrOffsets.get("offsetZ"); reActive = true;
+                SsrOffsets.set("offsetX", rx * ClientConfig.RE_AIM_X.get() / 100.0);
+                SsrOffsets.set("offsetZ", rz * ClientConfig.RE_AIM_Z.get() / 100.0);
+            } else if (!lastStable.equals("FIRST_PERSON")) { saved = lastStable; if (!c.equals("FIRST_PERSON")) set("FIRST_PERSON"); }
             else saved = null;
+        } else if (!aim && prevAim && reActive) {
+            SsrOffsets.set("offsetX", rx); SsrOffsets.set("offsetZ", rz); reActive = false;
         } else if (!aim && prevAim && saved != null) {
             enforce = 1; stable = 0;
         }

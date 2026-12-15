@@ -21,6 +21,7 @@ public class ModeController {
     private static int cooldown;
 
     static boolean holdingGun(LocalPlayer p) {
+        if (true) return ScopeUtil.holdingGun(p);
         if (!init) { init = true; try { iGun = Class.forName("com.tacz.guns.api.item.IGun"); } catch (Throwable t) { iGun = null; } }
         return iGun != null && iGun.isInstance(p.getMainHandItem().getItem());
     }

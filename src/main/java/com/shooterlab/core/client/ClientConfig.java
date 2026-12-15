@@ -7,7 +7,8 @@ public class ClientConfig {
     public static final ForgeConfigSpec.IntValue THIRD_PERSON_FOV;
     public static final ForgeConfigSpec.BooleanValue SPRINT_TOGGLE;
     public static final ForgeConfigSpec.IntValue HOLD_TICKS;
-    public static final ForgeConfigSpec.BooleanValue UNIFIED_EPIC, BLOCK_DEFAULT_THIRD, CHUTE_THIRD_PERSON, GUN_VANILLA_ARMS;
+    public static final ForgeConfigSpec.BooleanValue UNIFIED_EPIC, BLOCK_DEFAULT_THIRD, CHUTE_THIRD_PERSON, GUN_VANILLA_ARMS, RE_AIM;
+    public static final ForgeConfigSpec.IntValue SPRINT_FOV_SCALE, RE_AIM_X, RE_AIM_Z;
     public static final ForgeConfigSpec.BooleanValue PRESET_APPLIED;
     public static final ForgeConfigSpec.BooleanValue PERF_APPLIED;
     static {
@@ -26,7 +27,13 @@ public class ClientConfig {
         UNIFIED_EPIC = b.comment("Third person uses Epic Fight animations (also with guns); first person stays vanilla/TaCZ.").define("unifiedEpicThirdPerson", true);
         GUN_VANILLA_ARMS = b.comment("Holding a gun in third person: use the vanilla model with TaCZ First-to-Third arms instead of Epic Arsenal poses (needs the optional First-to-Third jar).").define("gunVanillaArms", false);
         b.pop();
+        b.push("fovSprint");
+        SPRINT_FOV_SCALE = b.comment("Third person: how much of the tactical-sprint FOV change is kept (percent).").defineInRange("thirdPersonSprintFovPercent", 30, 0, 100);
+        b.pop();
         b.push("camera");
+        RE_AIM = b.comment("Guns without a scope aim over the shoulder in third person (Resident Evil style) instead of switching to first person.").define("residentEvilAim", true);
+        RE_AIM_X = b.comment("Over-the-shoulder aim: extra sideways offset in percent of the normal shoulder offset.").defineInRange("reAimX", 135, 50, 300);
+        RE_AIM_Z = b.comment("Over-the-shoulder aim: camera distance in percent of normal.").defineInRange("reAimZ", 55, 20, 150);
         BLOCK_DEFAULT_THIRD = b.comment("Never show Minecraft's default third person; only first person, shoulder view and front view.").define("blockDefaultThirdPerson", true);
         CHUTE_THIRD_PERSON = b.comment("Switch to shoulder view while freefalling / parachuting.").define("parachuteThirdPerson", true);
         b.pop();

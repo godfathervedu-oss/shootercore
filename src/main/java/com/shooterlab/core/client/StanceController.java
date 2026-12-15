@@ -25,7 +25,8 @@ import net.minecraftforge.fml.common.Mod;
 public class StanceController {
     static boolean prevDown, holdFired, runningAtPress, crouch, proneVirtual, diving;
     static Vec3 diveHv = Vec3.ZERO;
-    static int held, codPulse, crawlPulse, diveTicks, cooldown, shakeTicks, landedTicks;
+    static int held, codPulse, crawlPulse, diveTicks, cooldown, shakeTicks, landedTicks, predTicks = 99;
+    static double diveStartY;
 
     private static boolean running(LocalPlayer p) {
         return p.isSprinting() || CodArmorLink.tacSprinting();
@@ -65,8 +66,13 @@ public class StanceController {
             if (p.horizontalCollision) diveHv = Vec3.ZERO;
             p.setDeltaMovement(diveHv.x, mv.y, diveHv.z);
             diveHv = diveHv.scale(0.985);
+            {   // ticks until we touch the ground (used to blend the dive animation into prone before landing)
+                double y = p.getY(), vy = mv.y; int n = 0;
+                while (y > diveStartY + 0.02 && n < 40) { y += vy; vy = (vy - 0.08) * 0.98; n++; }
+                predTicks = mv.y < 0 ? n : 99;
+            }
             p.setSprinting(false);
-            if (diveTicks > 3 && p.onGround()) { diving = false; shakeTicks = 10; landedTicks = 0; startProne(); }
+            if (diveTicks > 3 && p.onGround()) { diving = false; shakeTicks = 10; landedTicks = 0; predTicks = 99; startProne(); }
             else if (diveTicks > 80) diving = false;
         }
         if (!diving && landedTicks < 40) landedTicks++;
@@ -76,7 +82,7 @@ public class StanceController {
         if (diving) return;
         int st = CodArmorLink.state();
         if (CodArmorLink.present() && (st == 8 || st == 7 || st == 6 || st == 1)) { codPulse = 2; return; } // cut parachute / let go / end slide
-        if (runningAtPress) { crawlPulse = 3; }       // ParCool slide
+        if (runningAtPress) { codPulse = 2; }       // CodArmor slide, shown with Epic Fight's SLIDING motion
         else if (proneVirtual) proneVirtual = false;
         else crouch = !crouch;
     }
@@ -104,6 +110,8 @@ public class StanceController {
         p.setSprinting(false);
         p.setDeltaMovement(diveHv.x, 0.42, diveHv.z);
         diving = true;
+        diveStartY = p.getY();
+        predTicks = 99;
         diveTicks = 0;
         cooldown = 30;
         crouch = false;
