@@ -87,7 +87,8 @@ public class CameraController {
         chuteFirst = reActive = chuteWas = false; saved = null; enforce = 0; aimNow = false; prevAim = false;
     }
 
-    private static boolean chuteWas, chuteFirst, reActive;
+    static boolean chuteWas, chuteFirst, reActive;
+    static int suspend;
     private static double ox, oy, oz, rx, rz;
 
     /** Runs before every rendered frame: Minecraft's default third person can never be on screen. */
@@ -97,7 +98,7 @@ public class CameraController {
     }
 
     private static void render0(TickEvent.RenderTickEvent e) {
-        if (e.phase != TickEvent.Phase.START || !ClientConfig.BLOCK_DEFAULT_THIRD.get()) return;
+        if (e.phase != TickEvent.Phase.START || !ClientConfig.BLOCK_DEFAULT_THIRD.get() || suspend > 0) return;
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.screen != null) return;
         init();
@@ -118,6 +119,7 @@ public class CameraController {
         Minecraft mc = Minecraft.getInstance();
         LocalPlayer p = mc.player;
         if (p == null) return;
+        if (suspend > 0) suspend--;
         init();
         while (Keys.SHOULDER.consumeClick()) {
             set(current().equals("SHOULDER_SURFING") ? "FIRST_PERSON" : "SHOULDER_SURFING");

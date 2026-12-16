@@ -23,7 +23,7 @@ import net.minecraftforge.fml.common.Mod;
  */
 @Mod.EventBusSubscriber(modid = ShooterCore.MODID, value = Dist.CLIENT)
 public class StanceController {
-    static boolean prevDown, holdFired, runningAtPress, crouch, proneVirtual, diving;
+    static boolean prevDown, holdFired, runningAtPress, crouch, proneVirtual, diving, proneFromDive;
     static Vec3 diveHv = Vec3.ZERO;
     static int held, codPulse, diveTicks, cooldown, shakeTicks, landedTicks = 99, proneGrace;
 
@@ -32,7 +32,7 @@ public class StanceController {
     }
 
     static void reset() {
-        prevDown = holdFired = crouch = proneVirtual = diving = false;
+        prevDown = holdFired = crouch = proneVirtual = diving = proneFromDive = false;
         held = codPulse = diveTicks = shakeTicks = proneGrace = 0;
         landedTicks = 99;
         diveHv = Vec3.ZERO;
@@ -60,12 +60,12 @@ public class StanceController {
 
         // synthetic key presses
         KeyMapping cod = CodArmorLink.slideKey();
-        if (cod != null) { cod.setDown(codPulse > 0 || proneVirtual); if (codPulse > 0) codPulse--; }
+        if (cod != null) { cod.setDown(codPulse > 0); if (codPulse > 0) codPulse--; }
 
-        if (proneVirtual) {
-            if (proneGrace > 0) proneGrace--;
-            else if (CodArmorLink.present() && CodArmorLink.state() != 5) proneVirtual = false;   // CodArmor left prone (jump etc.)
-        }
+        KeyMapping crawl = ParcoolLink.crawlKey();
+        if (crawl != null) crawl.setDown(proneVirtual);
+        if (proneVirtual && mc.options.keyJump.isDown()) proneVirtual = false;
+        if (!proneVirtual) proneFromDive = false;
         if (p.isSprinting() && crouch) crouch = false;
         // double-tap-W sprint stays a NORMAL sprint: only Shift sprints may become tactical
         if (p.isSprinting() && !CodArmorLink.tacSprinting() && !SprintController.shiftIntent()) CodArmorLink.blockTacSprint();
@@ -78,7 +78,7 @@ public class StanceController {
             p.setDeltaMovement(diveHv.x, mv.y, diveHv.z);
             diveHv = diveHv.scale(0.985);
             p.setSprinting(false);
-            if (diveTicks > 3 && p.onGround()) { diving = false; shakeTicks = 10; landedTicks = 0; startProne(); }
+            if (diveTicks > 3 && p.onGround()) { diving = false; shakeTicks = 10; landedTicks = 0; startProne(); proneFromDive = true; }
             else if (diveTicks > 80) diving = false;
         }
         if (!diving && landedTicks < 40) landedTicks++;

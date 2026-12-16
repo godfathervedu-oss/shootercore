@@ -22,7 +22,7 @@ public class ModeController {
 
     static boolean movementOwnsPose() {
         int st = CodArmorLink.present() ? CodArmorLink.state() : 0;
-        return (st != 0 && st != 2) || StanceController.diving || StanceController.proneVirtual || StanceController.landedTicks < 15;
+        return st == 1 || st == 7 || st == 8;   // slide and freefall/parachute keep CodArmor's original poses
     }
 
     @SubscribeEvent
@@ -40,6 +40,12 @@ public class ModeController {
         boolean gun = holdingGun(p);
         boolean first = mc.options.getCameraType().isFirstPerson();
         boolean wantEpic = !movement && !(first && gun) && !(gun && ClientConfig.GUN_VANILLA_ARMS.get());
-        if (wantEpic != EpicLink.isEpic()) { EpicLink.setEpic(wantEpic); cooldown = movement ? 1 : 6; }
+        if (wantEpic != EpicLink.isEpic()) {
+            String view = CameraController.current();
+            EpicLink.setEpic(wantEpic);
+            CameraController.set(view);                 // Epic Fight changes the camera on a mode switch: put it back at once
+            CameraController.suspend = 12;              // and do not fight other camera changes for a moment
+            cooldown = movement ? 1 : 8;
+        }
     }
 }

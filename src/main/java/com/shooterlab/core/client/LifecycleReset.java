@@ -14,6 +14,7 @@ public class LifecycleReset {
         try { StanceController.reset(); } catch (Throwable ignored) { }
         try { CameraController.reset(); } catch (Throwable ignored) { }
         try { ParachuteHolster.reset(); } catch (Throwable ignored) { }
+        try { RRun.reset(); } catch (Throwable ignored) { }
         try { var k = CodArmorLink.slideKey(); if (k != null) k.setDown(false); } catch (Throwable ignored) { }
     }
 }
