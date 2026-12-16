@@ -1,0 +1,23 @@
+name: touchhud
+on:
+  push:
+    branches: [touchhud]
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: gradle/actions/setup-gradle@v3
+        with: { gradle-version: '8.1.1' }
+      - run: |
+          set -o pipefail
+          gradle build --no-daemon 2>&1 | tee build.log
+      - if: always()
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          gh release delete touchhud -y --cleanup-tag || true
+          gh release create touchhud build.log $(ls build/libs/*.jar 2>/dev/null) --target ${{ github.sha }} --latest=false --title "Touch HUD build" --notes "run ${{ github.run_id }}"
