@@ -18,6 +18,8 @@ import net.minecraftforge.fml.common.Mod;
 public class ParachuteHolster {
     private static int hotbarIdx = -1, menuSlot = -1, outTicks, wait;
 
+    static void reset() { hotbarIdx = -1; menuSlot = -1; outTicks = 0; wait = 0; }
+
     @SubscribeEvent
     public static void onTick(TickEvent.ClientTickEvent e) {
         if (e.phase != TickEvent.Phase.END) return;

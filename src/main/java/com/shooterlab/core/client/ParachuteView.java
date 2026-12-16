@@ -59,6 +59,11 @@ public class ParachuteView {
         } catch (Throwable ignored) { }
     }
 
+    static void restoreNow() {
+        try { if (restore && animFp != null) animFp.setBoolean(null, prevFp); } catch (Throwable ignored) { }
+        restore = false;
+    }
+
     @SubscribeEvent
     public static void onLevel(RenderLevelStageEvent e) {
         if (e.getStage() != RenderLevelStageEvent.Stage.AFTER_ENTITIES) return;
