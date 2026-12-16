@@ -36,6 +36,12 @@ public class MotionBridge {
     @SubscribeEvent
     public static void lateSetup(FMLLoadCompleteEvent e) {
         e.enqueueWork(() -> {
+            if (ClientConfig.UNIFIED_EPIC.get()) {
+                try {
+                    MinecraftForge.EVENT_BUS.unregister(
+                            Class.forName("com.imperialarchitects.epictaczcompat.client.CompatClientEvents"));
+                } catch (Throwable ignored) { }   // that mod is not installed
+            }
             MinecraftForge.EVENT_BUS.addListener(EventPriority.LOWEST, false, ViewportEvent.ComputeFov.class, FovHandler::onFov);
             if (livingMotionEvent == null) return;
             try {
@@ -114,6 +120,7 @@ public class MotionBridge {
                 motion = DIVE;    // one dive pose for the whole flight: it rotates to flat and holds there
             } else if (StanceController.sliding && SLIDING != null) {
                 motion = SLIDING;
+                skipCrawlEnter(mc.player);   // no crawl "get down" clip fighting the slide
             } else if (StanceController.proneVirtual) {
                 Object m = getMotion.invoke(event);
                 boolean proneMotion = m == CRAWL_IDLE || m == CRAWL_LEFT || m == CRAWL_RIGHT || m == CRAWL_ENTER;

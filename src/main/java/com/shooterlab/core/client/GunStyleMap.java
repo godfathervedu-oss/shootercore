@@ -53,7 +53,7 @@ public class GunStyleMap {
     }
 
     /** a "...GunItem" class anywhere in the hierarchy; TaCZ guns are animated by the TaCZ compat already */
-    private static boolean isGunClass(Class<?> c) {
+    static boolean isGunClass(Class<?> c) {
         for (; c != null && c != net.minecraft.world.item.Item.class; c = c.getSuperclass()) {
             if (c.getName().startsWith("com.tacz.")) return false;
             if (c.getSimpleName().endsWith("GunItem")) return true;

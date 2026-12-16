@@ -116,23 +116,30 @@ public class AimCamera {
         if (e.phase != TickEvent.Phase.START) return;
         Minecraft mc = Minecraft.getInstance();
         LocalPlayer p = mc.player;
-        if (p == null || mc.screen != null) { reset(); return; }
+        if (p == null) { reset(); return; }
+        if (mc.screen != null) {   // a menu closes the aim: give the third person view back, don't forget it
+            if (saved != null) { CameraController.set(saved); saved = null; }
+            reset();
+            return;
+        }
         try {
             init();
             boolean gun = ModeController.holdingGun(p);
             boolean aim = gun && aiming(p);
             String cur = CameraController.current();
+            boolean justEntered = false;
             if (aim && !prevAim) {
                 saved = null;
                 if (cur.equals("SHOULDER_SURFING") && ClientConfig.SCOPED_AIM_FIRST_PERSON.get() && hasOptic(p)) {
                     saved = cur;
                     CameraController.set("FIRST_PERSON");
+                    justEntered = true;
                 }
             } else if (!aim && prevAim) {
                 if (saved != null) { CameraController.set(saved); saved = null; }
             }
             // user switched the camera by hand while aiming: forget the saved view
-            if (aim && saved != null && !cur.equals("FIRST_PERSON")) saved = null;
+            if (aim && !justEntered && saved != null && !cur.equals("FIRST_PERSON")) saved = null;   // the person changed view
             prevAim = aim;
 
             overShoulder = aim && saved == null && cur.equals("SHOULDER_SURFING");

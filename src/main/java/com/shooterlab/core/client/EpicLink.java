@@ -42,6 +42,9 @@ public class EpicLink {
     public static void setEpic(boolean epic) {
         Object p = patch();
         if (p == null) return;
+        var options = Minecraft.getInstance().options;
+        var view = options.getCameraType();
         try { (epic ? toEpic : toVanilla).invoke(p, false); } catch (Throwable ignored) { }
+        if (options.getCameraType() != view) options.setCameraType(view);
     }
 }

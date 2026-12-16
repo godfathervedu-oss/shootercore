@@ -5,6 +5,7 @@ import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.Input;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.world.entity.Pose;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.phys.Vec3;
@@ -23,6 +24,7 @@ import net.minecraftforge.fml.common.Mod;
  */
 @Mod.EventBusSubscriber(modid = ShooterCore.MODID, value = Dist.CLIENT)
 public class StanceController {
+    private static boolean forced;
     static boolean prevDown, holdFired, runningAtPress, crouch, proneVirtual, proneFromDive, diving, sliding;
     static Vec3 diveHv = Vec3.ZERO, slideHv = Vec3.ZERO;
     static int held, codPulse, crawlPulse, diveTicks, cooldown, shakeTicks, landedTicks, slideTicks, slideAir, slideCooldown;
@@ -60,7 +62,11 @@ public class StanceController {
         if (p.isSprinting() && !CodArmorLink.tacSprinting() && !SprintController.shiftIntent()) CodArmorLink.blockTacSprint();
 
         // slide: momentum from your running speed that fades out, ends standing
+        // one steady pose: otherwise vanilla stands the player up between ParCool's updates and the camera bounces
+        if (proneVirtual) { p.setForcedPose(Pose.SWIMMING); forced = true; }
+        else if (forced) { p.setForcedPose(null); forced = false; }
         if (sliding) {
+            CodArmorLink.blockTacSprint();   // keeps tactical sprint from restarting mid-slide
             slideTicks++;
             Vec3 mv = p.getDeltaMovement();
             if (p.horizontalCollision) slideHv = Vec3.ZERO;
@@ -81,7 +87,7 @@ public class StanceController {
             p.setDeltaMovement(diveHv.x, mv.y, diveHv.z);
             diveHv = diveHv.scale(0.985);
             p.setSprinting(false);
-            if (diveTicks > 3 && p.onGround()) { diving = false; shakeTicks = 10; landedTicks = 0; startProne(); proneFromDive = true;
+            if (diveTicks > 3 && p.onGround()) { diving = false; shakeTicks = 0; landedTicks = 0; startProne(); proneFromDive = true;
                 p.setDeltaMovement(0, mv.y, 0); }   // stop where you touch down
             else if (diveTicks > 80) diving = false;
         }

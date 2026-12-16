@@ -1,5 +1,6 @@
 package com.shooterlab.core.client;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import com.shooterlab.core.ShooterCore;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
@@ -37,7 +38,14 @@ public class RRun {
         if (p == null) return;
         if (!searched) {
             searched = true;
-            for (KeyMapping km : mc.options.keyMappings) if (km.getName().equals("key.parcool.FastRun")) key = km;
+            for (KeyMapping km : mc.options.keyMappings) {
+                String n = km.getName();
+                if (n.equals("key.parcool.FastRun")) key = km;
+                // Shift drives fast run, Shooter Core drives the Epic Fight mode: neither needs a key
+                if (n.equals("key.parcool.FastRun") || (n.equals("key.epicfight.switch_mode") && ClientConfig.UNIFIED_EPIC.get()))
+                    km.setKey(InputConstants.UNKNOWN);
+            }
+            KeyMapping.resetMapping();
         }
         if (key == null) return;
         boolean want = mc.screen == null && wanted();
