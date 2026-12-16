@@ -39,10 +39,7 @@ public class MotionBridge {
             MinecraftForge.EVENT_BUS.addListener(EventPriority.LOWEST, false, ViewportEvent.ComputeFov.class, FovHandler::onFov);
             if (livingMotionEvent == null) return;
             try {
-                String em = "dev.spake404.epm.animation.EpmLivingMotions";
-                CRAWL_ENTER = field(em, "CRAWL_ENTER"); CRAWL_IDLE = field(em, "CRAWL_IDLE");
-                CRAWL_LEFT = field(em, "CRAWL_MOVE_LEFT"); CRAWL_RIGHT = field(em, "CRAWL_MOVE_RIGHT");
-                livingMotionEvent = ev;
+                Consumer<Object> late = MotionBridge::handleLate;
                 net.minecraftforge.eventbus.api.IEventBus.class.getMethod("addListener",
                         EventPriority.class, boolean.class, Class.class, Consumer.class)
                         .invoke(MinecraftForge.EVENT_BUS, EventPriority.LOWEST, false, livingMotionEvent, late);
@@ -74,6 +71,10 @@ public class MotionBridge {
                 try {
                     sbwZoom = Class.forName("com.atsuishio.superbwarfare.event.ClientEventHandler").getField("zoom");
                 } catch (Throwable ignored) { sbwZoom = null; }
+                String em = "dev.spake404.epm.animation.EpmLivingMotions";
+                CRAWL_ENTER = field(em, "CRAWL_ENTER"); CRAWL_IDLE = field(em, "CRAWL_IDLE");
+                CRAWL_LEFT = field(em, "CRAWL_MOVE_LEFT"); CRAWL_RIGHT = field(em, "CRAWL_MOVE_RIGHT");
+                livingMotionEvent = ev;
                 Consumer<Object> early = MotionBridge::handleEarly;
                 Consumer<Object> late = MotionBridge::handleLate;
                 java.lang.reflect.Method add = net.minecraftforge.eventbus.api.IEventBus.class.getMethod("addListener",
