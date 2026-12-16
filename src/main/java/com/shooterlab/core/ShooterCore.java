@@ -10,6 +10,7 @@ import net.minecraftforge.fml.loading.FMLEnvironment;
 @Mod(ShooterCore.MODID)
 public class ShooterCore {
     public static final String MODID = "shootercore";
+    public static final org.slf4j.Logger LOGGER = com.mojang.logging.LogUtils.getLogger();
     public ShooterCore() {
         if (FMLEnvironment.dist == Dist.CLIENT) {
             ModLoadingContext.get().registerConfig(ModConfig.Type.CLIENT, ClientConfig.SPEC);

@@ -27,7 +27,7 @@ public class AutoProfile {
         if (e.phase != TickEvent.Phase.END) return;
         Minecraft mc = Minecraft.getInstance();
         LocalPlayer p = mc.player;
-        if (p == null || mc.screen != null) return;
+        if (p == null || mc.screen != null || !ClientConfig.AUTO_PROFILE.get()) return;
         if (Profiler.isRunning()) { waitEnd = 40; return; }
         if (waitEnd > 0) { waitEnd--; if (waitEnd == 0 && gunDone && noGunDone && !announced) {
             announced = true;

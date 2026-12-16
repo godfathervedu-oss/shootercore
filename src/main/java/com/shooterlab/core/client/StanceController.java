@@ -17,15 +17,17 @@ import net.minecraftforge.fml.common.Mod;
 /**
  * One key (C):
  *   idle / walking : tap = crouch toggle, hold = prone      (prone = ParCool crawl, Epic Fight crawl animations)
- *   running        : tap = slide,         hold = dive       (slide = ParCool slide, Epic Fight slide animation)
- * Slide / crawl are started by pressing ParCool's (unbound) Crawl key from here. The dive is simulated here and shown with
- * Epic Fight's DIVE motion (see MotionBridge). CodArmor is only used for tactical sprint, freefall, parachute, hang, mantle.
+ *   running        : tap = slide,         hold = dive       (slide = simulated here, Epic ParCool slide animation)
+ * Prone is ParCool's crawl, started by pressing ParCool's (unbound) Crawl key from here. Slide and dive are simulated here and
+ * shown with Epic Fight motions (see MotionBridge). CodArmor is only used for tactical sprint, freefall, parachute, hang, mantle.
  */
 @Mod.EventBusSubscriber(modid = ShooterCore.MODID, value = Dist.CLIENT)
 public class StanceController {
-    static boolean prevDown, holdFired, runningAtPress, crouch, proneVirtual, diving;
-    static Vec3 diveHv = Vec3.ZERO;
-    static int held, codPulse, crawlPulse, diveTicks, cooldown, shakeTicks, landedTicks;
+    static boolean prevDown, holdFired, runningAtPress, crouch, proneVirtual, diving, sliding;
+    static Vec3 diveHv = Vec3.ZERO, slideHv = Vec3.ZERO;
+    static int held, codPulse, crawlPulse, diveTicks, cooldown, shakeTicks, landedTicks, slideTicks, slideAir, slideCooldown;
+    /** tick of the dive where the body leaves the dive pose and goes flat into the prone pose */
+    static final int DIVE_APEX = 7;
 
     private static boolean running(LocalPlayer p) {
         return p.isSprinting() || CodArmorLink.tacSprinting();
@@ -38,6 +40,7 @@ public class StanceController {
         LocalPlayer p = mc.player;
         if (p == null || mc.screen != null) { prevDown = false; return; }
         if (cooldown > 0) cooldown--;
+        if (slideCooldown > 0) slideCooldown--;
         boolean down = Keys.STANCE.isDown();
         if (down && !prevDown) { held = 0; holdFired = false; runningAtPress = running(p); }
         if (down) {
@@ -58,9 +61,23 @@ public class StanceController {
         // double-tap-W sprint stays a NORMAL sprint: only Shift sprints may become tactical
         if (p.isSprinting() && !CodArmorLink.tacSprinting() && !SprintController.shiftIntent()) CodArmorLink.blockTacSprint();
 
-        // dolphin dive physics: momentum from your running speed, no air control, lands into prone
+        // slide: momentum from your running speed that fades out, ends standing
+        if (sliding) {
+            slideTicks++;
+            Vec3 mv = p.getDeltaMovement();
+            if (p.horizontalCollision) slideHv = Vec3.ZERO;
+            p.setDeltaMovement(slideHv.x, mv.y, slideHv.z);
+            slideHv = slideHv.scale(0.925);
+            p.setSprinting(false);
+            slideAir = p.onGround() ? 0 : slideAir + 1;
+            double sp = Math.sqrt(slideHv.x * slideHv.x + slideHv.z * slideHv.z);
+            if (slideTicks > 28 || sp < 0.09 || slideAir > 4 || p.isInWater()) endSlide();
+        }
+
+        // dolphin dive physics: momentum from your running speed, no air control, goes flat at the top and lands prone
         if (diving) {
             diveTicks++;
+            if (diveTicks == 3) proneVirtual = true; // ParCool crawl in the air: low hitbox + low camera, no standing pose on landing
             Vec3 mv = p.getDeltaMovement();
             if (p.horizontalCollision) diveHv = Vec3.ZERO;
             p.setDeltaMovement(diveHv.x, mv.y, diveHv.z);
@@ -73,21 +90,56 @@ public class StanceController {
     }
 
     private static void onTap(LocalPlayer p) {
-        if (diving) return;
+        if (diving || sliding) { if (sliding) endSlide(); return; }
         int st = CodArmorLink.state();
         if (CodArmorLink.present() && (st == 8 || st == 7 || st == 6 || st == 1)) { codPulse = 2; return; } // cut parachute / let go / end slide
-        if (runningAtPress) { crawlPulse = 3; }       // ParCool slide
+        if (runningAtPress) { if (slideCooldown == 0 && p.onGround() && !p.isInWater()) startSlide(p); }
         else if (proneVirtual) proneVirtual = false;
         else crouch = !crouch;
     }
 
     private static void onHold(LocalPlayer p) {
+        if (sliding) { endSlide(); return; }
         if (proneVirtual) { proneVirtual = false; return; }
         if (runningAtPress) { if (cooldown == 0 && p.onGround()) dive(p); }
         else { crouch = false; startProne(); }
     }
 
     private static void startProne() { proneVirtual = true; }
+
+    private static void startSlide(LocalPlayer p) {
+        Vec3 mv = p.getDeltaMovement();
+        double sp = Math.sqrt(mv.x * mv.x + mv.z * mv.z);
+        Vec3 dir;
+        if (sp > 0.05) dir = new Vec3(mv.x / sp, 0, mv.z / sp);
+        else {
+            Vec3 look = p.getLookAngle();
+            dir = new Vec3(look.x, 0, look.z);
+            dir = dir.lengthSqr() < 1.0E-4 ? Vec3.ZERO : dir.normalize();
+        }
+        double hs = Mth.clamp(sp * 1.6 + 0.12, 0.45, 0.78);
+        slideHv = dir.scale(hs);
+        sliding = true;
+        slideTicks = 0;
+        slideAir = 0;
+        crouch = false;
+        proneVirtual = true;          // small hitbox + low camera (ParCool crawl pose)
+        p.setSprinting(false);
+        CodArmorLink.blockTacSprint();
+    }
+
+    static void endSlide() {
+        if (!sliding) return;
+        sliding = false;
+        slideCooldown = 12;
+        proneVirtual = false;         // a slide ends standing (hold C afterwards for prone)
+    }
+
+    /** logout / world change: never carry a state into the next world */
+    static void reset() {
+        diving = false; sliding = false; proneVirtual = false; crouch = false; prevDown = false; holdFired = false;
+        diveHv = Vec3.ZERO; slideHv = Vec3.ZERO; shakeTicks = 0; codPulse = 0; crawlPulse = 0;
+    }
 
     private static void dive(LocalPlayer p) {
         Vec3 mv = p.getDeltaMovement();
@@ -114,6 +166,7 @@ public class StanceController {
         if (!(e.getEntity() instanceof LocalPlayer p)) return;
         Input in = e.getInput();
         if (diving) { in.forwardImpulse = 0; in.leftImpulse = 0; in.jumping = false; in.shiftKeyDown = false; return; }
+        if (sliding) { if (in.jumping) endSlide(); in.forwardImpulse = 0; in.leftImpulse = 0; in.shiftKeyDown = false; return; }
         if (!crouch) return;
         in.shiftKeyDown = true;
         float slow = Mth.clamp(0.3F + EnchantmentHelper.getSneakingSpeedBonus(p), 0.0F, 1.0F);

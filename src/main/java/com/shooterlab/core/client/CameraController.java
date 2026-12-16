@@ -13,20 +13,16 @@ import net.minecraftforge.fml.common.Mod;
 import java.lang.reflect.Method;
 
 /**
- * The only camera controller in the pack (Epic Arsenal's and TaCZ Addon's camera logic are switched off).
+ * View switching (F4 / F5) and the "no default third person" rule.
  *  F5 : cycle first person -> shoulder view -> third person front
  *  F4 : first person <-> shoulder view
- *  Aiming: goes to first person, and returns to the exact view you had when you stop aiming.
+ *  Aiming is handled by AimCamera (scoped guns -> first person, iron sights -> over-the-shoulder).
  */
 @Mod.EventBusSubscriber(modid = ShooterCore.MODID, value = Dist.CLIENT)
 public class CameraController {
     private static Method opFrom, isAim, progress, ssGet, ssChange, perspCurrent;
-    private static String lastStable = "FIRST_PERSON";
-    private static int enforce, stable;
     private static Class<?> perspClass;
     private static boolean init, ssOk, tzOk;
-    private static String saved = null;
-    private static boolean prevAim;
 
     private static void init() {
         if (init) return;
@@ -58,6 +54,7 @@ public class CameraController {
     }
 
     static String current() {
+        init();
         Minecraft mc = Minecraft.getInstance();
         if (ssOk) { try { return String.valueOf(perspCurrent.invoke(null)); } catch (Throwable ignored) { } }
         return switch (mc.options.getCameraType()) {
@@ -80,9 +77,6 @@ public class CameraController {
                 : name.equals("THIRD_PERSON_FRONT") ? CameraType.THIRD_PERSON_FRONT : CameraType.THIRD_PERSON_BACK);
     }
 
-    private static boolean chuteWas;
-    private static String chuteSaved;
-
     /** Runs before every rendered frame: Minecraft's default third person can never be on screen. */
     @SubscribeEvent(priority = EventPriority.HIGHEST)
     public static void onRender(TickEvent.RenderTickEvent e) {
@@ -92,8 +86,7 @@ public class CameraController {
         init();
         if (!ssOk) return;
         if (current().equals("THIRD_PERSON_BACK")) {
-            String target = saved != null ? saved : (aiming(mc.player) ? "FIRST_PERSON" : "SHOULDER_SURFING");
-            set(target);
+            set("SHOULDER_SURFING");
         }
     }
 
@@ -106,35 +99,12 @@ public class CameraController {
         init();
         while (Keys.SHOULDER.consumeClick()) {
             set(current().equals("SHOULDER_SURFING") ? "FIRST_PERSON" : "SHOULDER_SURFING");
-            saved = null;
         }
         while (Keys.CYCLE.consumeClick()) {
             String c = current();
             if (c.equals("FIRST_PERSON")) set(ssOk ? "SHOULDER_SURFING" : "THIRD_PERSON_BACK");
             else if (c.equals("SHOULDER_SURFING") || c.equals("THIRD_PERSON_BACK")) set("THIRD_PERSON_FRONT");
             else set("FIRST_PERSON");
-            saved = null;
         }
-        boolean chute = ClientConfig.CHUTE_THIRD_PERSON.get() && CodArmorLink.present() && (CodArmorLink.state() == 7 || CodArmorLink.state() == 8);
-        if (chute && !chuteWas) { chuteSaved = current(); if (!chuteSaved.equals("SHOULDER_SURFING")) set("SHOULDER_SURFING"); }
-        else if (!chute && chuteWas && chuteSaved != null) { set(chuteSaved); chuteSaved = null; }
-        chuteWas = chute;
-        boolean aim = aiming(p);
-        String c = current();
-        if (!aim && enforce == 0) lastStable = c;
-        if (aim && !prevAim) {
-            enforce = 0;
-            if (!lastStable.equals("FIRST_PERSON")) { saved = lastStable; if (!c.equals("FIRST_PERSON")) set("FIRST_PERSON"); }
-            else saved = null;
-        } else if (!aim && prevAim && saved != null) {
-            enforce = 1; stable = 0;
-        }
-        if (!aim && enforce > 0 && saved != null) {
-            enforce++;
-            if (!c.equals(saved)) { set(saved); stable = 0; } else stable++;
-            if (stable >= 15 || enforce > 150) { enforce = 0; saved = null; }
-        }
-        if (aim) enforce = 0;
-        prevAim = aim;
     }
 }
