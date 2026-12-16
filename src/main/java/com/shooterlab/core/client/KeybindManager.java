@@ -27,6 +27,8 @@ public class KeybindManager {
             // replaced by the single C stance key
             "key.codarmormod.slide", "key.feimamovemod.slide", "key.feimamovemod.prone", "key.tacz.crawl.desc",
             "key.sneak", "key.parcool.Crawl",
+            // fast run is driven by tactical sprint (Shift), so R is only reload
+            "key.parcool.FastRun",
             // camera is controlled by Shooter Core (F5 cycle, F4 shoulder view)
             "key.togglePerspective", "key.shouldersurfing.toggle_first_person",
             "key.shouldersurfing.toggle_third_person_front", "key.shouldersurfing.toggle_third_person_back"));

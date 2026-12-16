@@ -6,6 +6,7 @@ import net.minecraft.util.Mth;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.ComputeFovModifierEvent;
 import net.minecraftforge.client.event.ViewportEvent;
+import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -22,15 +23,33 @@ import java.lang.reflect.Field;
 @Mod.EventBusSubscriber(modid = ShooterCore.MODID, value = Dist.CLIENT)
 public class FovHandler {
 
-    @SubscribeEvent(priority = EventPriority.LOWEST)
-    public static void onFov(ViewportEvent.ComputeFov event) {
+    private static float tacBlend, tacBlendOld;
+
+    @SubscribeEvent
+    public static void onTick(TickEvent.ClientTickEvent e) {
+        if (e.phase != TickEvent.Phase.END) return;
+        tacBlendOld = tacBlend;
+        tacBlend = Mth.clamp(tacBlend + (RRun.wanted() ? 0.2F : -0.2F), 0.0F, 1.0F);
+    }
+
+    /** registered at load complete, so it runs after every other mod's FOV listener */
+    static void onFov(ViewportEvent.ComputeFov event) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.options.getCameraType().isFirstPerson()) return;
-        double vanilla = mc.options.fov().get();
-        if (vanilla <= 0) return;
-        double fov = event.getFOV() * ClientConfig.THIRD_PERSON_FOV.get() / vanilla;
-        float b = AimCamera.blend();
-        if (b > 0.001F) fov *= Mth.lerp(b, 1.0, ClientConfig.AIM_FOV_MUL.get());
+        if (mc.player == null || !event.usedConfiguredFov()) return;
+        if (mc.options.getCameraType().isFirstPerson()) {
+            int st = CodArmorLink.present() ? CodArmorLink.state() : 0;
+            double base = mc.options.fov().get();
+            // freefall / parachute: never narrower than the normal first person FOV (aiming still zooms)
+            if ((st == 7 || st == 8) && event.getFOV() < base && !CameraController.aiming(mc.player) && !mc.player.isScoping())
+                event.setFOV(base);
+            return;
+        }
+        // third person: nothing from vanilla or other mods, only our base, tactical sprint widening and aim zoom
+        double fov = ClientConfig.THIRD_PERSON_FOV.get();
+        float t = Mth.lerp((float) event.getPartialTick(), tacBlendOld, tacBlend);
+        fov *= Mth.lerp(t, 1.0, ClientConfig.TPS_TAC_FOV.get());
+        float aim = AimCamera.blend();
+        if (aim > 0.001F) fov *= Mth.lerp(aim, 1.0, ClientConfig.AIM_FOV_MUL.get());
         event.setFOV(fov);
     }
 
@@ -41,8 +60,8 @@ public class FovHandler {
         if (mc.player == null || event.getPlayer() != mc.player) return;
         boolean tac = CodArmorLink.present() && (CodArmorLink.state() == 2 || CodArmorLink.tacSprinting());
         if (!tac) return;
-        boolean first = mc.options.getCameraType().isFirstPerson();
-        float cap = (float) (double) (first ? ClientConfig.TAC_FOV_FIRST.get() : ClientConfig.TAC_FOV_THIRD.get());
+        if (!mc.options.getCameraType().isFirstPerson()) return;
+        float cap = (float) (double) ClientConfig.TAC_FOV_FIRST.get();
         if (event.getNewFovModifier() > cap) event.setNewFovModifier(cap);
     }
 

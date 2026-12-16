@@ -23,11 +23,9 @@ import net.minecraftforge.fml.common.Mod;
  */
 @Mod.EventBusSubscriber(modid = ShooterCore.MODID, value = Dist.CLIENT)
 public class StanceController {
-    static boolean prevDown, holdFired, runningAtPress, crouch, proneVirtual, diving, sliding;
+    static boolean prevDown, holdFired, runningAtPress, crouch, proneVirtual, proneFromDive, diving, sliding;
     static Vec3 diveHv = Vec3.ZERO, slideHv = Vec3.ZERO;
     static int held, codPulse, crawlPulse, diveTicks, cooldown, shakeTicks, landedTicks, slideTicks, slideAir, slideCooldown;
-    /** tick of the dive where the body leaves the dive pose and goes flat into the prone pose */
-    static final int DIVE_APEX = 7;
 
     private static boolean running(LocalPlayer p) {
         return p.isSprinting() || CodArmorLink.tacSprinting();
@@ -83,10 +81,12 @@ public class StanceController {
             p.setDeltaMovement(diveHv.x, mv.y, diveHv.z);
             diveHv = diveHv.scale(0.985);
             p.setSprinting(false);
-            if (diveTicks > 3 && p.onGround()) { diving = false; shakeTicks = 10; landedTicks = 0; startProne(); }
+            if (diveTicks > 3 && p.onGround()) { diving = false; shakeTicks = 10; landedTicks = 0; startProne(); proneFromDive = true;
+                p.setDeltaMovement(0, mv.y, 0); }   // stop where you touch down
             else if (diveTicks > 80) diving = false;
         }
         if (!diving && landedTicks < 40) landedTicks++;
+        if (!proneVirtual) proneFromDive = false;
     }
 
     private static void onTap(LocalPlayer p) {
@@ -137,7 +137,7 @@ public class StanceController {
 
     /** logout / world change: never carry a state into the next world */
     static void reset() {
-        diving = false; sliding = false; proneVirtual = false; crouch = false; prevDown = false; holdFired = false;
+        diving = false; sliding = false; proneVirtual = false; proneFromDive = false; crouch = false; prevDown = false; holdFired = false;
         diveHv = Vec3.ZERO; slideHv = Vec3.ZERO; shakeTicks = 0; codPulse = 0; crawlPulse = 0;
     }
 
@@ -154,7 +154,7 @@ public class StanceController {
         double hs = Mth.clamp(sp * 1.45 + 0.24, 0.5, 1.15);
         diveHv = dir.scale(hs);
         p.setSprinting(false);
-        p.setDeltaMovement(diveHv.x, 0.42, diveHv.z);
+        p.setDeltaMovement(diveHv.x, 0.46, diveHv.z);   // a little more air time so the body gets flat
         diving = true;
         diveTicks = 0;
         cooldown = 30;

@@ -39,7 +39,36 @@ public class GunStyleMap {
             Object style = Enum.valueOf((Class<Enum>) styles, row[0]);
             for (int i = 1; i < row.length; i++) { map.put("superbwarfare:" + row[i], style); n++; }
         }
+        int other = 0;
+        for (var key : net.minecraftforge.registries.ForgeRegistries.ITEMS.getKeys()) {
+            String ns = key.getNamespace();
+            if (ns.equals("tacz") || ns.equals("minecraft") || map.containsKey(key.toString())) continue;
+            var item = net.minecraftforge.registries.ForgeRegistries.ITEMS.getValue(key);
+            if (item == null || !isGunClass(item.getClass())) continue;
+            map.put(key.toString(), Enum.valueOf((Class<Enum>) styles, guess(key.getPath())));
+            other++;
+        }
+        ShooterCore.LOGGER.info("Shooter Core: mapped {} guns from other mods", other);
         ShooterCore.LOGGER.info("Shooter Core: mapped {} Superb Warfare guns to Epic Arsenal animation sets", n);
+    }
+
+    /** a "...GunItem" class anywhere in the hierarchy; TaCZ guns are animated by the TaCZ compat already */
+    private static boolean isGunClass(Class<?> c) {
+        for (; c != null && c != net.minecraft.world.item.Item.class; c = c.getSuperclass()) {
+            if (c.getName().startsWith("com.tacz.")) return false;
+            if (c.getSimpleName().endsWith("GunItem")) return true;
+        }
+        return false;
+    }
+
+    private static String guess(String n) {
+        if (n.matches(".*(pistol|glock|revolver|deagle|1911).*")) return "PISTOL";
+        if (n.contains("smg") || n.matches(".*(uzi|mp5|mp7|vector|p90).*")) return "SMG";
+        if (n.contains("shotgun")) return "SHOTGUN";
+        if (n.matches(".*(sniper|awm|awp|bolt|kar98).*")) return "BOLT_ACTION";
+        if (n.matches(".*(rpg|launcher|javelin|bazooka).*")) return "LAUNCHER";
+        if (n.contains("minigun")) return "MINIGUN";
+        return "RIFLE";
     }
 
     /** Superb Warfare: is the gun in the main hand one of ours? */

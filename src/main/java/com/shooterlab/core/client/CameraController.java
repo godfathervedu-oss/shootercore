@@ -44,7 +44,8 @@ public class CameraController {
         } catch (Throwable t) { ssOk = false; }
     }
 
-    private static boolean aiming(LocalPlayer p) {
+    static boolean aiming(LocalPlayer p) {
+        init();
         if (!tzOk) return false;
         try {
             Object op = opFrom.invoke(null, p);

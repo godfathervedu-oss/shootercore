@@ -3,6 +3,8 @@ package com.shooterlab.core.client;
 import com.shooterlab.core.ShooterCore;
 import net.minecraft.client.Minecraft;
 import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.client.event.ViewportEvent;
+import net.minecraftforge.fml.event.lifecycle.FMLLoadCompleteEvent;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.fml.common.Mod;
@@ -15,9 +17,8 @@ import java.util.function.Consumer;
 
 /**
  * The ONE place that decides which Epic Fight living motion the local player shows for our movement states.
- *  tactical sprint -> FAST_RUN, decided EARLY so Epic ParCool Momentum's Natural Sprinter picks the one-handed
- *                     Weapons-of-Miracles sprint animation for the weapon in hand (the "R run")
- *  dive            -> DIVE pose for the first ticks, then flat prone (CRAWL) until / after landing - never standing
+ *  tactical sprint (third person) -> FAST_RUN, the "R run" (see RRun)
+ *  dive            -> DIVE pose until the ground is touched, then already-lying prone
  *  slide           -> SLIDING
  *  freefall        -> SKY_DIVE
  *  parachute       -> HANG_DOWN (both arms up on the risers, legs hanging)
@@ -28,6 +29,26 @@ public class MotionBridge {
     private static Method getPatch, getOriginal, inaction, getMotion, setMotion;
     private static Object DIVE, SKY_DIVE, FAST_RUN, SLIDING, RUN, CRAWL, HANG_DOWN, AIM, IDLE, WALK;
     private static Field sbwZoom;
+
+    private static Class<?> livingMotionEvent;
+    private static Object CRAWL_ENTER, CRAWL_IDLE, CRAWL_LEFT, CRAWL_RIGHT;
+
+    @SubscribeEvent
+    public static void lateSetup(FMLLoadCompleteEvent e) {
+        e.enqueueWork(() -> {
+            MinecraftForge.EVENT_BUS.addListener(EventPriority.LOWEST, false, ViewportEvent.ComputeFov.class, FovHandler::onFov);
+            if (livingMotionEvent == null) return;
+            try {
+                String em = "dev.spake404.epm.animation.EpmLivingMotions";
+                CRAWL_ENTER = field(em, "CRAWL_ENTER"); CRAWL_IDLE = field(em, "CRAWL_IDLE");
+                CRAWL_LEFT = field(em, "CRAWL_MOVE_LEFT"); CRAWL_RIGHT = field(em, "CRAWL_MOVE_RIGHT");
+                livingMotionEvent = ev;
+                net.minecraftforge.eventbus.api.IEventBus.class.getMethod("addListener",
+                        EventPriority.class, boolean.class, Class.class, Consumer.class)
+                        .invoke(MinecraftForge.EVENT_BUS, EventPriority.LOWEST, false, livingMotionEvent, late);
+            } catch (Throwable t) { com.shooterlab.core.ShooterCore.LOGGER.warn("Shooter Core motion bridge failed: {}", t.toString()); }
+        });
+    }
 
     private static Object field(String cls, String name) {
         try { return Class.forName(cls).getField(name).get(null); } catch (Throwable t) { return null; }
@@ -57,9 +78,8 @@ public class MotionBridge {
                 Consumer<Object> late = MotionBridge::handleLate;
                 java.lang.reflect.Method add = net.minecraftforge.eventbus.api.IEventBus.class.getMethod("addListener",
                         EventPriority.class, boolean.class, Class.class, Consumer.class);
-                // LOW runs before Epic ParCool Momentum's LOWEST handler, LOWEST (registered later) runs after it
+                // LOW runs before Epic ParCool Momentum's LOWEST handlers; the late one is added at load complete
                 add.invoke(MinecraftForge.EVENT_BUS, EventPriority.LOW, false, ev, early);
-                add.invoke(MinecraftForge.EVENT_BUS, EventPriority.LOWEST, false, ev, late);
             } catch (Throwable t) {
                 // Epic Fight / Epic ParCool not present: nothing to bridge
             }
@@ -78,8 +98,8 @@ public class MotionBridge {
         try {
             if (!mine(event) || FAST_RUN == null) return;
             if (StanceController.diving || StanceController.sliding) return;
-            int st = CodArmorLink.present() ? CodArmorLink.state() : 0;
-            if (st == 2 && !(Boolean) inaction.invoke(event) && getMotion.invoke(event) == RUN) setMotion.invoke(event, FAST_RUN);
+            Object m = getMotion.invoke(event);
+            if (RRun.wanted() && !(Boolean) inaction.invoke(event) && (m == RUN || m == WALK)) setMotion.invoke(event, FAST_RUN);
         } catch (Throwable ignored) { }
     }
 
@@ -90,12 +110,19 @@ public class MotionBridge {
             int st = CodArmorLink.present() ? CodArmorLink.state() : 0;
             Object motion = null;
             if (StanceController.diving) {
-                // dive pose up to the top of the jump, then flat prone for the rest of the fall (no standing in the middle)
-                motion = StanceController.diveTicks < StanceController.DIVE_APEX || CRAWL == null ? DIVE : CRAWL;
+                motion = DIVE;    // one dive pose for the whole flight: it rotates to flat and holds there
             } else if (StanceController.sliding && SLIDING != null) {
                 motion = SLIDING;
-            } else if (StanceController.landedTicks < 8 && StanceController.proneVirtual && CRAWL != null) {
-                motion = CRAWL;   // landing: hold the prone pose until ParCool's crawl animation has taken over
+            } else if (StanceController.proneVirtual) {
+                Object m = getMotion.invoke(event);
+                boolean proneMotion = m == CRAWL_IDLE || m == CRAWL_LEFT || m == CRAWL_RIGHT || m == CRAWL_ENTER;
+                if (StanceController.proneFromDive) {
+                    // already lying down the moment the dive touches the ground: no "getting down" animation
+                    skipCrawlEnter(mc.player);
+                    if (!proneMotion || m == CRAWL_ENTER) motion = CRAWL_IDLE != null ? CRAWL_IDLE : CRAWL;
+                } else if (!proneMotion) {
+                    motion = CRAWL_IDLE != null ? CRAWL_IDLE : CRAWL;
+                }
             } else if (st == 7 && SKY_DIVE != null) {
                 motion = SKY_DIVE;
             } else if (st == 8 && HANG_DOWN != null) {
@@ -106,6 +133,23 @@ public class MotionBridge {
                 if (m == IDLE || m == WALK) motion = AIM;
             }
             if (motion != null) setMotion.invoke(event, motion);
+        } catch (Throwable ignored) { }
+    }
+
+    /** Epic ParCool Momentum plays a ~2 s "enter crawl" clip first; move its state straight to idle */
+    private static void skipCrawlEnter(Object player) {
+        try {
+            Field states = Class.forName("dev.spake404.epm.crawl.CrawlAnimationHandler").getDeclaredField("STATES");
+            states.setAccessible(true);
+            Object state = ((java.util.Map<?, ?>) states.get(null)).get(player);
+            if (state == null) return;
+            Field phase = state.getClass().getDeclaredField("phase");
+            phase.setAccessible(true);
+            Object now = phase.get(state);
+            if (((Enum<?>) now).name().equals("ENTER")) {
+                for (Object c : now.getClass().getEnumConstants())
+                    if (((Enum<?>) c).name().equals("IDLE")) phase.set(state, c);
+            }
         } catch (Throwable ignored) { }
     }
 }
