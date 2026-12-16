@@ -23,7 +23,12 @@ public class GunStyleMap {
     };
 
     @SuppressWarnings({"unchecked", "rawtypes"})
-    static void setup() throws Throwable {
+    static void setup() {
+        try { setup0(); } catch (Throwable t) { ShooterCore.LOGGER.warn("Shooter Core: gun style map failed: {}", t.toString()); }
+    }
+
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private static void setup0() throws Throwable {
         if (!ClientConfig.NON_TACZ_GUN_ANIMS.get()) return;
         Class<?> cap = Class.forName("org.merlin204.epicarsenal.epicfight.item.GunCapability");
         Class<?> styles = Class.forName("org.merlin204.epicarsenal.epicfight.GunStyles");
