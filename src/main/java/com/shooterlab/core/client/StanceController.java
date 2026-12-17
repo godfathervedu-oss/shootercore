@@ -6,6 +6,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.Input;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Pose;
 import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
@@ -25,6 +26,7 @@ import net.minecraftforge.fml.common.Mod;
 public class StanceController {
     static boolean prevDown, holdFired, runningAtPress, crouch, proneVirtual, diving, proneFromDive;
     static Vec3 diveHv = Vec3.ZERO;
+    private static boolean forced;
     static int held, codPulse, diveTicks, cooldown, shakeTicks, landedTicks = 99, proneGrace;
 
     private static boolean running(LocalPlayer p) {
@@ -32,6 +34,7 @@ public class StanceController {
     }
 
     static void reset() {
+        forced = false;
         prevDown = holdFired = crouch = proneVirtual = diving = proneFromDive = false;
         held = codPulse = diveTicks = shakeTicks = proneGrace = 0;
         landedTicks = 99;
@@ -66,6 +69,10 @@ public class StanceController {
         if (crawl != null) crawl.setDown(proneVirtual);
         if (proneVirtual && mc.options.keyJump.isDown()) proneVirtual = false;
         if (!proneVirtual) proneFromDive = false;
+        // one steady pose while prone: otherwise vanilla stands the player up between ParCool's updates and the camera bounces
+        if (proneVirtual) { p.setForcedPose(Pose.SWIMMING); forced = true; }
+        else if (forced) { p.setForcedPose(null); forced = false; }
+        if (CodArmorLink.present() && CodArmorLink.state() == 1) CodArmorLink.blockTacSprint();   // no tactical sprint restart mid-slide
         if (p.isSprinting() && crouch) crouch = false;
         // double-tap-W sprint stays a NORMAL sprint: only Shift sprints may become tactical
         if (p.isSprinting() && !CodArmorLink.tacSprinting() && !SprintController.shiftIntent()) CodArmorLink.blockTacSprint();
@@ -78,7 +85,7 @@ public class StanceController {
             p.setDeltaMovement(diveHv.x, mv.y, diveHv.z);
             diveHv = diveHv.scale(0.985);
             p.setSprinting(false);
-            if (diveTicks > 3 && p.onGround()) { diving = false; shakeTicks = 10; landedTicks = 0; startProne(); proneFromDive = true; }
+            if (diveTicks > 3 && p.onGround()) { diving = false; shakeTicks = 0; landedTicks = 0; startProne(); proneFromDive = true; }
             else if (diveTicks > 80) diving = false;
         }
         if (!diving && landedTicks < 40) landedTicks++;
