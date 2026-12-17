@@ -87,7 +87,7 @@ public class StanceController {
             p.setDeltaMovement(diveHv.x, mv.y, diveHv.z);
             diveHv = diveHv.scale(0.985);
             p.setSprinting(false);
-            if (diveTicks > 3 && p.onGround()) { diving = false; shakeTicks = 0; landedTicks = 0; startProne(); proneFromDive = true;
+            if (diveTicks > 3 && p.onGround()) { diving = false; shakeTicks = 5; landedTicks = 0; startProne(); proneFromDive = true;
                 p.setDeltaMovement(0, mv.y, 0); }   // stop where you touch down
             else if (diveTicks > 80) diving = false;
         }

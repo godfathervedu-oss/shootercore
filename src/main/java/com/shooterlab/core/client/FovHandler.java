@@ -29,7 +29,7 @@ public class FovHandler {
     public static void onTick(TickEvent.ClientTickEvent e) {
         if (e.phase != TickEvent.Phase.END) return;
         tacBlendOld = tacBlend;
-        tacBlend = Mth.clamp(tacBlend + (RRun.wanted() ? 0.2F : -0.2F), 0.0F, 1.0F);
+        tacBlend = Mth.clamp(tacBlend + (TpsSprint.wanted() ? 0.2F : -0.2F), 0.0F, 1.0F);
     }
 
     /** registered at load complete, so it runs after every other mod's FOV listener */

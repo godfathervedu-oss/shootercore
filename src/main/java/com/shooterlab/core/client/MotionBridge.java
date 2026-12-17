@@ -17,7 +17,7 @@ import java.util.function.Consumer;
 
 /**
  * The ONE place that decides which Epic Fight living motion the local player shows for our movement states.
- *  tactical sprint (third person) -> FAST_RUN, the "R run" (see RRun)
+ *  tactical sprint (third person) -> FAST_RUN, the "R run" (see TpsSprint)
  *  dive            -> DIVE pose until the ground is touched, then already-lying prone
  *  slide           -> SLIDING
  *  freefall        -> SKY_DIVE
@@ -31,6 +31,29 @@ public class MotionBridge {
     private static Field sbwZoom;
 
     private static Class<?> livingMotionEvent;
+    private static Object CHASE, NONE, RELOAD, SHOT;
+
+    /** the gun's arm pose sits on top of the body: take it off for the sprint and the parachute (reload stays) */
+    private static void handleArms(Object event) {
+        try {
+            var mc = net.minecraft.client.Minecraft.getInstance();
+            int st = CodArmorLink.present() ? CodArmorLink.state() : 0;
+            boolean chute = (st == 7 || st == 8) && !mc.options.getCameraType().isFirstPerson();
+            if (NONE == null || !(TpsSprint.wanted() || chute)) return;
+            Object m = event.getClass().getMethod("getMotion").invoke(event);
+            if (m == RELOAD || m == SHOT) return;
+            for (var method : event.getClass().getMethods())
+                if (method.getName().equals("setMotion") && method.getParameterCount() == 1) { method.invoke(event, NONE); return; }
+        } catch (Throwable ignored) { }
+    }
+
+    private static void listen(String type, Consumer<Object> handler) {
+        try {
+            net.minecraftforge.eventbus.api.IEventBus.class.getMethod("addListener",
+                    EventPriority.class, boolean.class, Class.class, Consumer.class)
+                    .invoke(MinecraftForge.EVENT_BUS, EventPriority.LOWEST, false, Class.forName(type), handler);
+        } catch (Throwable t) { com.shooterlab.core.ShooterCore.LOGGER.warn("Shooter Core could not listen to {}", type, t); }
+    }
     private static Object CRAWL_ENTER, CRAWL_IDLE, CRAWL_LEFT, CRAWL_RIGHT;
 
     @SubscribeEvent
@@ -43,6 +66,8 @@ public class MotionBridge {
                 } catch (Throwable ignored) { }   // that mod is not installed
             }
             MinecraftForge.EVENT_BUS.addListener(EventPriority.LOWEST, false, ViewportEvent.ComputeFov.class, FovHandler::onFov);
+            listen("com.alrex.parcool.api.unstable.action.ParCoolActionEvent$TryToStart", TpsSprint::blockFastRun);
+            listen("yesman.epicfight.api.client.forgeevent.UpdatePlayerMotionEvent$CompositeLayer", MotionBridge::handleArms);
             if (livingMotionEvent == null) return;
             try {
                 Consumer<Object> late = MotionBridge::handleLate;
@@ -81,6 +106,7 @@ public class MotionBridge {
                 CRAWL_ENTER = field(em, "CRAWL_ENTER"); CRAWL_IDLE = field(em, "CRAWL_IDLE");
                 CRAWL_LEFT = field(em, "CRAWL_MOVE_LEFT"); CRAWL_RIGHT = field(em, "CRAWL_MOVE_RIGHT");
                 livingMotionEvent = ev;
+                CHASE = field(pm, "CHASE"); NONE = field(pm, "NONE"); RELOAD = field(pm, "RELOAD"); SHOT = field(pm, "SHOT");
                 Consumer<Object> early = MotionBridge::handleEarly;
                 Consumer<Object> late = MotionBridge::handleLate;
                 java.lang.reflect.Method add = net.minecraftforge.eventbus.api.IEventBus.class.getMethod("addListener",
@@ -106,7 +132,6 @@ public class MotionBridge {
             if (!mine(event) || FAST_RUN == null) return;
             if (StanceController.diving || StanceController.sliding) return;
             Object m = getMotion.invoke(event);
-            if (RRun.wanted() && !(Boolean) inaction.invoke(event) && (m == RUN || m == WALK)) setMotion.invoke(event, FAST_RUN);
         } catch (Throwable ignored) { }
     }
 
@@ -116,7 +141,9 @@ public class MotionBridge {
             Minecraft mc = Minecraft.getInstance();
             int st = CodArmorLink.present() ? CodArmorLink.state() : 0;
             Object motion = null;
-            if (StanceController.diving) {
+            if (TpsSprint.wanted() && CHASE != null && TpsSprint.install(event, CHASE)) {
+                motion = CHASE;   // our own slot: nothing else writes to it
+            } else if (StanceController.diving) {
                 motion = DIVE;    // one dive pose for the whole flight: it rotates to flat and holds there
             } else if (StanceController.sliding && SLIDING != null) {
                 motion = SLIDING;
