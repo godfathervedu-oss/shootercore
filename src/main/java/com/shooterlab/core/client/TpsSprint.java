@@ -40,6 +40,7 @@ public class TpsSprint {
             Object clip = Class.forName("yesman.epicfight.api.animation.AnimationManager")
                     .getMethod("byKey", ResourceLocation.class)
                     .invoke(null, new ResourceLocation(ClientConfig.TPS_SPRINT_ANIM.get()));
+            if (clip == null) throw new IllegalStateException("no animation " + ClientConfig.TPS_SPRINT_ANIM.get());
             Class.forName("yesman.epicfight.api.animation.Animator").getMethod("addLivingAnimation",
                             Class.forName("yesman.epicfight.api.animation.LivingMotion"),
                             Class.forName("yesman.epicfight.api.asset.AssetAccessor"))

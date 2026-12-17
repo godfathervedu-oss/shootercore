@@ -106,7 +106,7 @@ public class MotionBridge {
                 CRAWL_ENTER = field(em, "CRAWL_ENTER"); CRAWL_IDLE = field(em, "CRAWL_IDLE");
                 CRAWL_LEFT = field(em, "CRAWL_MOVE_LEFT"); CRAWL_RIGHT = field(em, "CRAWL_MOVE_RIGHT");
                 livingMotionEvent = ev;
-                CHASE = field(pm, "CHASE"); NONE = field(pm, "NONE"); RELOAD = field(pm, "RELOAD"); SHOT = field(pm, "SHOT");
+                CHASE = field(lm, "CHASE"); NONE = field(lm, "NONE"); RELOAD = field(lm, "RELOAD"); SHOT = field(lm, "SHOT");
                 Consumer<Object> early = MotionBridge::handleEarly;
                 Consumer<Object> late = MotionBridge::handleLate;
                 java.lang.reflect.Method add = net.minecraftforge.eventbus.api.IEventBus.class.getMethod("addListener",
