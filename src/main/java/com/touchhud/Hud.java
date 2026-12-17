@@ -32,6 +32,10 @@ public class Hud {
     private static boolean started, synthetic, sprintOn, scopeOn, lockOn, crouchOn;
     private static float joyX, joyY;
     private static int stanceTicks;
+    private static long lastTouch;
+
+    /** the mouse is ignored only while the screen is being touched, so a real mouse works the rest of the time */
+    private static boolean touching() { return !FINGERS.isEmpty() || System.currentTimeMillis() - lastTouch < 600; }
     private static GLFWCursorPosCallback previousCursor;
     private static Method onPress;
     private static final Map<String, Boolean> HELD = new HashMap<>();
@@ -46,7 +50,7 @@ public class Hud {
         onPress = ObfuscationReflectionHelper.findMethod(MouseHandler.class, "m_91530_", long.class, int.class, int.class, int.class);
         // the launcher still moves a virtual mouse under our fingers: ignore it while playing
         previousCursor = GLFW.glfwSetCursorPosCallback(mc().getWindow().getWindow(), (w, x, y) -> {
-            if (mc().screen != null && previousCursor != null) previousCursor.invoke(w, x, y);
+            if ((mc().screen != null || !touching()) && previousCursor != null) previousCursor.invoke(w, x, y);
         });
     }
 
@@ -149,12 +153,14 @@ public class Hud {
     // ---- fingers ----
     private static final Proxy.Sink SINK = new Proxy.Sink() {
         public void add(int id, float x, float y) {
+            lastTouch = System.currentTimeMillis();
             if (mc().player == null || mc().screen != null) return;
             Finger f = FINGERS.get(id);
             if (f == null) { down(id, x, y); return; }
             move(f, x, y);
         }
         public void remove(int id) {
+            lastTouch = System.currentTimeMillis();
             Finger f = FINGERS.remove(id);
             if (f == null || f.on == null) return;
             f.on.fingers--;
@@ -229,7 +235,7 @@ public class Hud {
 
     @SubscribeEvent
     public static void realMouse(InputEvent.MouseButton.Pre e) {
-        if (Proxy.connected() && !synthetic && mc().screen == null && mc().player != null) e.setCanceled(true);
+        if (Proxy.connected() && !synthetic && touching() && mc().screen == null && mc().player != null) e.setCanceled(true);
     }
 
     static void circle(GuiGraphics g, int cx, int cy, int r, int color) {
