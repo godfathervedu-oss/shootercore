@@ -46,3 +46,9 @@ Player confirmed FIXED: slide and prone jitter. Do not rework them.
 - Epic ParCool Momentum `dev.spake404.epm.crawl.CrawlAnimationHandler`: ~2 s crawl-enter clip.
 - Zalith sends touches on an abstract unix socket named by env `TOUCH_CONTROLLER_PROXY_SOCKET`.
 The mod jars are not in this repo (size / licences). The player uploads them as SHOOTER_v17_1.zip.
+
+## v21 (17 Dec 2026)
+- **Needs 3 jars together:** Shooter Core + patched `SHOOTER_UNIFIED.jar` + patched ParCool jar.
+- Patcher: `tools/patch/patch.sh <original jars dir> <out dir>` (needs JDK 17). `TacHook` makes a TPS CodArmor sprint count as fast run inside Epic ParCool Momentum; ParCool `FastRun.canStart/canContinue` return false.
+- In game: `/scdebug` overlay, `/scfx` or pause menu "Effects panel".
+- Next: get the player's recording with `/scdebug` on, then issues 6, 7, 8.
