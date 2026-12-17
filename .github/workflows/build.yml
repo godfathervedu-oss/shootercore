@@ -1,7 +1,7 @@
 name: build
 on:
   push:
-    branches: [main]
+    branches: [v20]
   workflow_dispatch:
 permissions:
   contents: write
@@ -22,5 +22,5 @@ jobs:
         if: always()
         env: { GH_TOKEN: '${{ github.token }}' }
         run: |
-          gh release delete latest -y --cleanup-tag || true
-          gh release create latest build.log $(ls build/libs/*.jar 2>/dev/null) --prerelease --title "latest build" --notes "run ${{ github.run_id }}"
+          gh release delete build-v20 -y --cleanup-tag || true
+          gh release create build-v20 build.log $(ls build/libs/*.jar 2>/dev/null) --prerelease --target ${{ github.sha }} --title "latest build" --notes "run ${{ github.run_id }}"
