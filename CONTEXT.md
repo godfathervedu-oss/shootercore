@@ -1,0 +1,48 @@
+# Read this first (context for any AI or person continuing)
+
+## Project
+Player's Minecraft Forge 1.20.1 pack ("SHOOTER"), a CoD Mobile style shooter, played on Android (Zalith Launcher, Snapdragon 8 Elite).
+Our mod is **Shooter Core** (`src/`), which glues and fixes ~98 jars. The player cannot read code; reply in simple words.
+The player's keyboard/typing swaps y and z at times. Usage limits are tight: work in small steps and push after each.
+
+## Where things are
+| Ref | What |
+|---|---|
+| branch `v21` | current work. Release `build-v21` (jar + build.log) |
+| branch `v20` | previous version |
+| branch `main` | ANOTHER chat's v18 / v18b. Never force-push it. |
+| branch `touchhud` | standalone touch HUD mod (mod id `touchcontroller` so Zalith forwards touches). Release `touchhud` |
+| `PLAN.md` | the agreed master plan |
+| `ISSUES.md` | every issue: date, version, cause, fix, status. Keep it updated. |
+
+Build = push; GitHub Actions compiles (Java 17, Gradle 8.1.1). Nothing can be run in game by the AI; only the player tests.
+Never write access tokens into any file.
+
+## The player's requirements
+1. TPS tactical sprint: hold Shift, shows the ParCool / Epic ParCool Momentum "R run" animation every time.
+2. Prefer changes inside the original mods (patched jars) over layering in Shooter Core.
+3. CodArmor's widening (1.2) and speed in TPS. FPS tactical sprint stays as is.
+4. ParCool fast run never triggers itself. R is only reload, on every gun, also during inspect.
+5. No continuous camera shake / falling. Small shake on landing only.
+6. TPS parachute arms as good as FPS.
+7. Effects consistent across all gun packs; keep muzzle flash. In-game panel to tune/disable mods' effects (player wrote "gore editor").
+8. TaCZ (and some) guns 10-15 FPS vs 30-40: find the mod by measuring, then remove it.
+9. FPS view must never show third person animations.
+10. Later: touch HUD improvements, CoD Mobile style UI, optimisation.
+Player confirmed FIXED: slide and prone jitter. Do not rework them.
+
+## Code map (`com.shooterlab.core.client`)
+- `ModeController` Epic Fight battle mode in TPS, vanilla mode in FPS with a gun.
+- `MotionBridge` Epic Fight motion events (slide, dive, prone, sky dive) and late listeners.
+- `StanceController` crouch / slide / prone / dive. `AimCamera` TPS scoped aim goes FPS and back.
+- `CameraController` F4 view. `FovHandler` FOV. `ParachuteView`, `DiveVisual` landing shake.
+- `KeybindManager` preset keys.
+
+## Third party facts learned from bytecode
+- `epictaczcompat` forced vanilla mode every tick with a TaCZ gun; Shooter Core unregisters that listener.
+- `ClientAnimator.addLivingAnimation` REPLAYS the clip if that motion is current. Never call it per tick.
+- CodArmor `client.MovementController`: tactical sprint state and speed.
+- Epic ParCool Momentum `dev.spake404.epm.naturalsprinter.NaturalSprinterFastRunHandler`: chooses the R run clip per weapon.
+- Epic ParCool Momentum `dev.spake404.epm.crawl.CrawlAnimationHandler`: ~2 s crawl-enter clip.
+- Zalith sends touches on an abstract unix socket named by env `TOUCH_CONTROLLER_PROXY_SOCKET`.
+The mod jars are not in this repo (size / licences). The player uploads them as SHOOTER_v17_1.zip.
