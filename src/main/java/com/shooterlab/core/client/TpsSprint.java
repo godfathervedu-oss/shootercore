@@ -5,7 +5,6 @@ import com.shooterlab.core.ShooterCore;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.InputEvent;
@@ -19,37 +18,18 @@ import java.util.Optional;
 
 /**
  * Third person tactical sprint, owned by Shooter Core. CodArmor still decides when you sprint and how fast; what you SEE
- * (animation, widening, camera) is ours. First person is left to CodArmor.
+ * (widening, camera) is ours; the
+ * animation is Epic ParCool Momentum's own "R run" (see tools/patch). First person is left to CodArmor.
  */
 @Mod.EventBusSubscriber(modid = ShooterCore.MODID, value = Dist.CLIENT)
 public class TpsSprint {
-    private static boolean keysDone, warned;
+    private static boolean keysDone;
 
     static boolean wanted() {
         Minecraft mc = Minecraft.getInstance();
         return mc.player != null && !mc.options.getCameraType().isFirstPerson() && CodArmorLink.present()
                 && CodArmorLink.tacSprinting() && !StanceController.diving && !StanceController.sliding
                 && !StanceController.proneVirtual;
-    }
-
-    /** puts the fast run clip on a motion slot no other mod uses for players */
-    static boolean install(Object event, Object slot) {
-        try {
-            Object patch = event.getClass().getMethod("getPlayerPatch").invoke(event);
-            Object animator = patch.getClass().getMethod("getAnimator").invoke(patch);
-            Object clip = Class.forName("yesman.epicfight.api.animation.AnimationManager")
-                    .getMethod("byKey", ResourceLocation.class)
-                    .invoke(null, new ResourceLocation(ClientConfig.TPS_SPRINT_ANIM.get()));
-            if (clip == null) throw new IllegalStateException("no animation " + ClientConfig.TPS_SPRINT_ANIM.get());
-            Class.forName("yesman.epicfight.api.animation.Animator").getMethod("addLivingAnimation",
-                            Class.forName("yesman.epicfight.api.animation.LivingMotion"),
-                            Class.forName("yesman.epicfight.api.asset.AssetAccessor"))
-                    .invoke(animator, slot, clip);
-            return true;
-        } catch (Throwable t) {
-            if (!warned) { warned = true; ShooterCore.LOGGER.warn("TPS sprint animation failed", t); }
-            return false;
-        }
     }
 
     /** ParCool's fast run is switched off completely, however it was going to start */

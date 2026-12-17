@@ -31,7 +31,7 @@ public class MotionBridge {
     private static Field sbwZoom;
 
     private static Class<?> livingMotionEvent;
-    private static Object CHASE, NONE, RELOAD, SHOT;
+    private static Object NONE, RELOAD, SHOT;
 
     /** the gun's arm pose sits on top of the body: take it off for the sprint and the parachute (reload stays) */
     private static void handleArms(Object event) {
@@ -41,6 +41,7 @@ public class MotionBridge {
             boolean chute = (st == 7 || st == 8) && !mc.options.getCameraType().isFirstPerson();
             if (NONE == null || !(TpsSprint.wanted() || chute)) return;
             Object m = event.getClass().getMethod("getMotion").invoke(event);
+            DebugOverlay.arms = String.valueOf(m);
             if (m == RELOAD || m == SHOT) return;
             for (var method : event.getClass().getMethods())
                 if (method.getName().equals("setMotion") && method.getParameterCount() == 1) { method.invoke(event, NONE); return; }
@@ -74,6 +75,7 @@ public class MotionBridge {
                 net.minecraftforge.eventbus.api.IEventBus.class.getMethod("addListener",
                         EventPriority.class, boolean.class, Class.class, Consumer.class)
                         .invoke(MinecraftForge.EVENT_BUS, EventPriority.LOWEST, false, livingMotionEvent, late);
+                listen(livingMotionEvent.getName(), DebugOverlay::body);
             } catch (Throwable t) { com.shooterlab.core.ShooterCore.LOGGER.warn("Shooter Core motion bridge failed: {}", t.toString()); }
         });
     }
@@ -106,7 +108,7 @@ public class MotionBridge {
                 CRAWL_ENTER = field(em, "CRAWL_ENTER"); CRAWL_IDLE = field(em, "CRAWL_IDLE");
                 CRAWL_LEFT = field(em, "CRAWL_MOVE_LEFT"); CRAWL_RIGHT = field(em, "CRAWL_MOVE_RIGHT");
                 livingMotionEvent = ev;
-                CHASE = field(lm, "CHASE"); NONE = field(lm, "NONE"); RELOAD = field(lm, "RELOAD"); SHOT = field(lm, "SHOT");
+                NONE = field(lm, "NONE"); RELOAD = field(lm, "RELOAD"); SHOT = field(lm, "SHOT");
                 Consumer<Object> early = MotionBridge::handleEarly;
                 Consumer<Object> late = MotionBridge::handleLate;
                 java.lang.reflect.Method add = net.minecraftforge.eventbus.api.IEventBus.class.getMethod("addListener",
@@ -141,9 +143,7 @@ public class MotionBridge {
             Minecraft mc = Minecraft.getInstance();
             int st = CodArmorLink.present() ? CodArmorLink.state() : 0;
             Object motion = null;
-            if (TpsSprint.wanted() && CHASE != null && TpsSprint.install(event, CHASE)) {
-                motion = CHASE;   // our own slot: nothing else writes to it
-            } else if (StanceController.diving) {
+            if (StanceController.diving) {
                 motion = DIVE;    // one dive pose for the whole flight: it rotates to flat and holds there
             } else if (StanceController.sliding && SLIDING != null) {
                 motion = SLIDING;

@@ -9,7 +9,7 @@ public class ClientConfig {
     public static final ForgeConfigSpec.IntValue HOLD_TICKS;
     public static final ForgeConfigSpec.BooleanValue UNIFIED_EPIC, BLOCK_DEFAULT_THIRD, CHUTE_THIRD_PERSON, GUN_VANILLA_ARMS;
     public static final ForgeConfigSpec.BooleanValue PRESET_APPLIED;
-    public static final ForgeConfigSpec.ConfigValue<String> TPS_SPRINT_ANIM, SHOULDER_SIDE;
+    public static final ForgeConfigSpec.ConfigValue<String> SHOULDER_SIDE;
     public static final ForgeConfigSpec.DoubleValue AIM_X_MUL, AIM_Y_MUL, AIM_Z_MUL, AIM_FOV_MUL, TPS_TAC_FOV, TAC_FOV_FIRST, TAC_FOV_THIRD;
     public static final ForgeConfigSpec.BooleanValue SCOPED_AIM_FIRST_PERSON, CHUTE_BODY_VIEW, AUTO_PROFILE, NON_TACZ_GUN_ANIMS;
     public static final ForgeConfigSpec.BooleanValue PERF_APPLIED;
@@ -48,8 +48,6 @@ public class ClientConfig {
         b.push("sprintFov");
         TPS_TAC_FOV = b.comment("Third person widening during a tactical sprint. 1.2 is the value CodArmor uses.")
                 .defineInRange("tpsTacSprintWiden", 1.2, 1.0, 1.3);
-        TPS_SPRINT_ANIM = b.comment("Epic Fight animation shown during a third person tactical sprint.")
-                .define("tpsSprintAnimation", "epicparcool:biped/fast_run");
         SHOULDER_SIDE = b.comment("Side of the screen the character stays on: left or right.")
                 .define("characterSide", "left");
         TAC_FOV_FIRST = b.comment("Maximum FOV modifier during a tactical sprint in first person (1.0 = no change).")

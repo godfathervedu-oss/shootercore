@@ -28,6 +28,7 @@ import java.lang.reflect.Method;
 public class ParachuteView {
     private static Field animFp;
     private static float lastFall;
+    private static int lastShake;
     private static boolean fpInit, restore, prevFp;
     private static Method chuteRender;
     private static boolean chuteInit;
@@ -44,7 +45,8 @@ public class ParachuteView {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null) { StanceController.reset(); AimCamera.reset(); return; }
         // small shake when you hit the ground after a drop
-        if (mc.player.onGround()) { if (lastFall > 2.0F) StanceController.shakeTicks = 5; lastFall = 0; }
+        if (mc.player.onGround()) { if (lastFall > 2.0F && mc.player.tickCount - lastShake > 20) { StanceController.shakeTicks = 5; lastShake = mc.player.tickCount; }
+            lastFall = 0; }
         else lastFall = Math.max(mc.player.fallDistance, air() ? 3.0F : 0.0F);
         try {
             if (!fpInit) {
