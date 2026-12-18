@@ -10,6 +10,9 @@ public class ClientConfig {
     public static final ForgeConfigSpec.BooleanValue UNIFIED_EPIC, BLOCK_DEFAULT_THIRD, CHUTE_THIRD_PERSON, GUN_VANILLA_ARMS;
     public static final ForgeConfigSpec.BooleanValue PRESET_APPLIED;
     public static final ForgeConfigSpec.ConfigValue<String> SHOULDER_SIDE;
+    public static final ForgeConfigSpec.DoubleValue TAC_RUN, TAC_HOLD, TAC_REFILL, TAC_WIDEN, HR_PITCH, HR_X, HR_Y, HR_Z, HR_YAW, HR_ROLL;
+    public static final ForgeConfigSpec.BooleanValue TAC_BAR, HR_ON;
+    public static final ForgeConfigSpec.IntValue TAC_BAR_Y;
     public static final ForgeConfigSpec.DoubleValue AIM_X_MUL, AIM_Y_MUL, AIM_Z_MUL, AIM_FOV_MUL, TPS_TAC_FOV, TAC_FOV_FIRST, TAC_FOV_THIRD;
     public static final ForgeConfigSpec.BooleanValue SCOPED_AIM_FIRST_PERSON, CHUTE_BODY_VIEW, AUTO_PROFILE, NON_TACZ_GUN_ANIMS;
     public static final ForgeConfigSpec.BooleanValue PERF_APPLIED;
@@ -44,6 +47,21 @@ public class ClientConfig {
                 .defineInRange("aimOffsetZMul", 0.42, 0.1, 1.5);
         AIM_FOV_MUL = b.comment("Over-the-shoulder aim: FOV multiplier while aiming (smaller = more zoom).")
                 .defineInRange("aimFovMul", 0.88, 0.5, 1.2);
+        b.pop();
+        b.push("tacticalSprint");
+        TAC_RUN = b.comment("Seconds of tactical sprint from a full bar (Double Time: 3). 0 = never runs out.").defineInRange("runSeconds", 3.0, 0.0, 60.0);
+        TAC_HOLD = b.comment("Seconds after it empties before the bar starts refilling (Double Time: 3).").defineInRange("holdSeconds", 3.0, 0.0, 60.0);
+        TAC_REFILL = b.comment("Seconds to refill from empty (Double Time: 2.5).").defineInRange("refillSeconds", 2.5, 0.5, 60.0);
+        TAC_WIDEN = b.comment("How much wider the view gets while tactical sprinting, first AND third person (Double Time: 0.30 = 30%).").defineInRange("fovWiden", 0.30, 0.0, 1.0);
+        TAC_BAR = b.comment("Show the charge bar above the hotbar.").define("showBar", true);
+        TAC_BAR_Y = b.comment("Bar height offset in pixels (negative = up).").defineInRange("barY", -35, -400, 400);
+        HR_ON = b.comment("First person: carry the gun high while tactical sprinting.").define("highReady", true);
+        HR_PITCH = b.comment("Rotation applied muzzle-up, degrees.").defineInRange("highReadyPitch", 105.0, 0.0, 180.0);
+        HR_X = b.comment("Gun position while high: sideways, positive = towards the weapon hand.").defineInRange("highReadyX", 0.8, -2.0, 2.0);
+        HR_Y = b.comment("Up/down, negative = down.").defineInRange("highReadyY", -0.85, -2.0, 2.0);
+        HR_Z = b.comment("In/out, negative = further away.").defineInRange("highReadyZ", -0.8, -2.0, 2.0);
+        HR_YAW = b.comment("Turns the muzzle inwards, degrees.").defineInRange("highReadyYaw", 14.0, -90.0, 90.0);
+        HR_ROLL = b.comment("Cants the gun, degrees.").defineInRange("highReadyRoll", 18.0, -90.0, 90.0);
         b.pop();
         b.push("sprintFov");
         TPS_TAC_FOV = b.comment("Third person widening during a tactical sprint. 1.2 is the value CodArmor uses.")

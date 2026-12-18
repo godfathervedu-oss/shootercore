@@ -73,7 +73,7 @@ public class DebugOverlay {
         String[] lines = {
                 "FPS " + mc.getFps() + "  held " + ForgeRegistries.ITEMS.getKey(mc.player.getMainHandItem().getItem()),
                 "body " + body + "  arms " + arms, "clip " + clip,
-                "tac " + tac() + "  view " + mc.options.getCameraType() + "  pose " + mc.player.getPose(),
+                "charge " + String.format("%.2f", TacSprint.charge) + " lock " + TacSprint.lock + " blend " + String.format("%.2f", TacSprint.blend) + " fov " + String.format("%.0f", mc.options.fov().get()) + "  tac " + tac() + "  view " + mc.options.getCameraType() + "  pose " + mc.player.getPose(),
                 "slide " + StanceController.sliding + " dive " + StanceController.diving + " prone " + StanceController.proneVirtual,
                 String.format("cam pitch %.1f yaw %.1f eye %.2f ground %s", cam.getXRot(), cam.getYRot(),
                         cam.getPosition().y - mc.player.getY(), mc.player.onGround())};

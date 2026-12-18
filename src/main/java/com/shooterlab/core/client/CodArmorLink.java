@@ -23,6 +23,10 @@ public class CodArmorLink {
         } catch (Throwable t) { return null; }
     }
 
+    public static void setEnergy(float v) {
+        try { if (tacEnergy != null) tacEnergy.setFloat(null, v); } catch (Throwable ignored) { }
+    }
+
     public static float energy() {
         try { return tacEnergy == null ? 0F : tacEnergy.getFloat(null); } catch (Throwable t) { return 0F; }
     }

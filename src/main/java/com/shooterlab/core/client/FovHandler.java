@@ -6,7 +6,6 @@ import net.minecraft.util.Mth;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.ComputeFovModifierEvent;
 import net.minecraftforge.client.event.ViewportEvent;
-import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -23,16 +22,6 @@ import java.lang.reflect.Field;
 @Mod.EventBusSubscriber(modid = ShooterCore.MODID, value = Dist.CLIENT)
 public class FovHandler {
 
-    private static float tacBlend, tacBlendOld;
-
-    @SubscribeEvent
-    public static void onTick(TickEvent.ClientTickEvent e) {
-        if (e.phase != TickEvent.Phase.END) return;
-        tacBlendOld = tacBlend;
-        tacBlend = Mth.clamp(tacBlend + (TpsSprint.wanted() ? 0.2F : -0.2F), 0.0F, 1.0F);
-    }
-
-    /** registered at load complete, so it runs after every other mod's FOV listener */
     static void onFov(ViewportEvent.ComputeFov event) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || !event.usedConfiguredFov()) return;
@@ -42,12 +31,16 @@ public class FovHandler {
             // freefall / parachute: never narrower than the normal first person FOV (aiming still zooms)
             if ((st == 7 || st == 8) && event.getFOV() < base && !CameraController.aiming(mc.player) && !mc.player.isScoping())
                 event.setFOV(base);
+            float w = TacSprint.widen((float) event.getPartialTick());
+            if (w > 0.001F) {   // tactical sprint: a width above your own FOV setting, whatever the sprint speed did to it
+                float k = TacSprint.blend > 0.001F ? Mth.clamp(Mth.lerp((float) event.getPartialTick(), TacSprint.blendOld, TacSprint.blend), 0F, 1F) : 0F;
+                event.setFOV(Mth.lerp(k, event.getFOV(), base * (1.0 + (double) ClientConfig.TAC_WIDEN.get())));
+            }
             return;
         }
         // third person: nothing from vanilla or other mods, only our base, tactical sprint widening and aim zoom
         double fov = ClientConfig.THIRD_PERSON_FOV.get();
-        float t = Mth.lerp((float) event.getPartialTick(), tacBlendOld, tacBlend);
-        fov *= Mth.lerp(t, 1.0, ClientConfig.TPS_TAC_FOV.get());
+        fov *= 1.0 + TacSprint.widen((float) event.getPartialTick());
         float aim = AimCamera.blend();
         if (aim > 0.001F) fov *= Mth.lerp(aim, 1.0, ClientConfig.AIM_FOV_MUL.get());
         event.setFOV(fov);
@@ -58,11 +51,8 @@ public class FovHandler {
     public static void onModifier(ComputeFovModifierEvent event) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || event.getPlayer() != mc.player) return;
-        boolean tac = CodArmorLink.present() && (CodArmorLink.state() == 2 || CodArmorLink.tacSprinting());
         if (!mc.options.getCameraType().isFirstPerson()) return;
-        if (!tac) return;
-        float cap = (float) (double) ClientConfig.TAC_FOV_FIRST.get();
-        if (event.getNewFovModifier() > cap) event.setNewFovModifier(cap);
+        if (TacSprint.active || TacSprint.blend > 0.001F) event.setNewFovModifier(1.0F);   // the width above replaces the speed widening
     }
 
     private static void zero(String field) {

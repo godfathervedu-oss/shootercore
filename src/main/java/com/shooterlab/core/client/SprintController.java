@@ -18,10 +18,17 @@ import org.lwjgl.glfw.GLFW;
  */
 @Mod.EventBusSubscriber(modid = ShooterCore.MODID, value = Dist.CLIENT)
 public class SprintController {
-    private static final float MIN_ENERGY = 25.0F;   // CodArmor's own start threshold
     private static boolean prev, toggled, intent;
 
     public static boolean shiftIntent() { return intent; }
+
+    /** the charge bar ran empty: walk until it is back */
+    static void forceStop(LocalPlayer p) {
+        toggled = false;
+        intent = false;
+        CodArmorLink.stopTac(p);
+        p.setSprinting(false);
+    }
 
     /** after a slide: go back to running if you were running */
     static void resume(boolean running) {
@@ -67,7 +74,7 @@ public class SprintController {
         boolean tac = CodArmorLink.tacSprinting();
         if (intent && moving && !blocked) {
             if (!tac) {
-                if (CodArmorLink.energy() >= MIN_ENERGY) CodArmorLink.startTac(p);
+                if (TacSprint.canStart()) CodArmorLink.startTac(p);
                 else { toggled = false; intent = false; }           // out of breath: walk until it recharges
             }
         } else if (tac) {
