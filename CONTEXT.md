@@ -68,3 +68,11 @@ The mod jars are not in this repo (size / licences). The player uploads them as 
 Player's model: TWO sprints. Double tap W = normal vanilla sprint (normal run animation). Shift (toggle or hold) = tactical sprint:
 first person = CodArmor hand pose, third person = EPM "R run" (`TacHook` + late FAST_RUN in `MotionBridge`). Shift never starts a plain sprint; switching tactical sprint off walks.
 Deliverable `SHOOTER_v24.zip`. Never merge the two sprints again.
+
+## v25 (18 Dec 2026) - terminology and tactical sprint (READ)
+- **Walk** = W. **Run** = double W (normal Epic Fight run, untouched). **Tac sprint** = Shift: third person = the R run (ParCool FastRun clip via `TacHook`, DO NOT CHANGE), first person = high-ready hand pose.
+- The real tactical sprint mod was **`doubletime-1.57.2.jar`** (Double Time). The player removed it. **NEVER add it back.** `TacSprint` (Shooter Core) recreates its charge bar and cooldown, FOV widening and hand pose with its exact defaults: run 3 s, hold 3 s when empty, refill 2.5 s, FOV +30% over the player's own FOV in first AND third person, pose pitch 105 / x 0.8 / y -0.85 / z -0.8 / yaw 14 / roll 18 (all in `config/shootercore-client.toml`, group `tacticalSprint`).
+- Start/stop of the sprint stays `SprintController` -> CodArmor engine (speed unchanged). CodArmor's own energy is pinned full; the bar is the only limit.
+- Double Time's speed bonus (+33% over sprint) is NOT applied; the current CodArmor speed stays.
+- Effects panel: pause menu "Effects panel" (top right) or `/scfx`. Debug: `/scdebug`.
+- `LAG_SUSPECTS.md` lists suspected mods (unmeasured).
