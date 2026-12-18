@@ -55,13 +55,13 @@ public class ClientConfig {
         TAC_WIDEN = b.comment("How much wider the view gets while tactical sprinting, first AND third person (Double Time: 0.30 = 30%).").defineInRange("fovWiden", 0.30, 0.0, 1.0);
         TAC_BAR = b.comment("Show the charge bar above the hotbar.").define("showBar", true);
         TAC_BAR_Y = b.comment("Bar height offset in pixels (negative = up).").defineInRange("barY", -35, -400, 400);
-        HR_ON = b.comment("First person: carry the gun high while tactical sprinting.").define("highReady", true);
-        HR_PITCH = b.comment("Rotation applied muzzle-up, degrees.").defineInRange("highReadyPitch", 105.0, 0.0, 180.0);
-        HR_X = b.comment("Gun position while high: sideways, positive = towards the weapon hand.").defineInRange("highReadyX", 0.8, -2.0, 2.0);
-        HR_Y = b.comment("Up/down, negative = down.").defineInRange("highReadyY", -0.85, -2.0, 2.0);
-        HR_Z = b.comment("In/out, negative = further away.").defineInRange("highReadyZ", -0.8, -2.0, 2.0);
-        HR_YAW = b.comment("Turns the muzzle inwards, degrees.").defineInRange("highReadyYaw", 14.0, -90.0, 90.0);
-        HR_ROLL = b.comment("Cants the gun, degrees.").defineInRange("highReadyRoll", 18.0, -90.0, 90.0);
+        HR_ON = b.comment("First person: lift the gun slightly while tactical sprinting.").define("handPose", true);
+        HR_PITCH = b.comment("How far the muzzle tips up, degrees. Starts small: gun mods already play their own run pose.").defineInRange("handPitch", 30.0, 0.0, 90.0);
+        HR_X = b.comment("Gun shifts sideways, positive = towards the weapon hand.").defineInRange("handX", 0.0, -1.0, 1.0);
+        HR_Y = b.comment("Gun shifts up (positive) or down.").defineInRange("handY", 0.08, -1.0, 1.0);
+        HR_Z = b.comment("Gun shifts away (negative) or towards you.").defineInRange("handZ", 0.0, -1.0, 1.0);
+        HR_YAW = b.comment("Turns the muzzle inwards, degrees.").defineInRange("handYaw", 10.0, -45.0, 45.0);
+        HR_ROLL = b.comment("Cants the gun, degrees.").defineInRange("handRoll", 8.0, -45.0, 45.0);
         b.pop();
         b.push("sprintFov");
         TPS_TAC_FOV = b.comment("Third person widening during a tactical sprint. 1.2 is the value CodArmor uses.")

@@ -74,10 +74,14 @@ public class TacSprint {
         float side = p.getMainArm() == HumanoidArm.RIGHT ? 1.0F : -1.0F;
         var ps = e.getPoseStack();
         float bob = Mth.sin(p.walkDist * 2.2F) * b;                      // light footstep sway
-        ps.translate(ClientConfig.HR_X.get() * b * side, ClientConfig.HR_Y.get() * b + bob * 0.02, ClientConfig.HR_Z.get() * b);
-        ps.mulPose(Axis.ZP.rotationDegrees((float) (ClientConfig.HR_ROLL.get() * b) * side + bob * 2.0F));
+        // turn the gun around where it sits in the hand (about where vanilla draws a held item), never around the camera
+        float px = 0.56F * side, py = -0.50F, pz = -0.80F;
+        ps.translate(ClientConfig.HR_X.get() * b * side, ClientConfig.HR_Y.get() * b + bob * 0.015, ClientConfig.HR_Z.get() * b);
+        ps.translate(px, py, pz);
+        ps.mulPose(Axis.ZP.rotationDegrees((float) (ClientConfig.HR_ROLL.get() * b) * side + bob * 1.5F));
         ps.mulPose(Axis.XP.rotationDegrees((float) (ClientConfig.HR_PITCH.get() * b)));
         ps.mulPose(Axis.YP.rotationDegrees((float) (ClientConfig.HR_YAW.get() * b) * side));
+        ps.translate(-px, -py, -pz);
     }
 
     @SubscribeEvent

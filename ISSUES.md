@@ -26,4 +26,5 @@ Status: OPEN, FIXED-UNTESTED (built, not confirmed by player), CONFIRMED.
 | 20 | 12-18 | v23 | v22/v23 treated every sprint as tactical and killed double W; player wants two sprints | v24: two separate sprints (see CONTEXT.md) | FIXED-UNTESTED |
 | 21 | 12-18 | v24 | No FPS tactical sprint hand animation, no bar, no FOV change (player removed Double Time) | v25 `TacSprint`: bar, +30% FOV both views, high-ready pose from Double Time constants | FIXED-UNTESTED |
 | 22 | 12-18 | v24 | Slide / prone / dive jitter, also in FPS and for other players | unknown. Hypotheses: forced pose vs server pose (others see standing), ParCool crawl + EPM clips, camera mixins (see LAG_SUSPECTS.md). Need /scdebug recording | OPEN |
-| 23 | 12-18 | v25 | Pose may differ from Double Time's (its spring rig is not ported, only a light sway) | tune `highReady*` in config | OPEN |
+| 23 | 12-18 | v25 | (superseded by 24) Pose may differ from Double Time's (its spring rig is not ported, only a light sway) | tune `highReady*` in config | OPEN |
+| 24 | 12-18 | v25 | FPS tac sprint pose throws the gun/arms across the screen (all guns) | rotated around camera with Double Time values. v26 pivot at the gun, small angles | FIXED-UNTESTED |

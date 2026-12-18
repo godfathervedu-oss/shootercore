@@ -18,7 +18,7 @@ final class EffectsScreen extends Screen {
     private record Entry(ModConfig config, List<String> path, String label) { }
 
     private static final Pattern EFFECTS = Pattern.compile(
-            "particle|shake|blood|gore|ragdoll|dismember|flash|smoke|hole|shell|casing|tracer|trail|lean|bob|recoil|overlay|marker|indicator|effect|blur|camera|light|laser|impact|explosion|stain");
+            "shootercore|particle|shake|blood|gore|ragdoll|dismember|flash|smoke|hole|shell|casing|tracer|trail|lean|bob|recoil|overlay|marker|indicator|effect|blur|camera|light|laser|impact|explosion|stain");
 
     private static String search = "";
     private final List<Entry> shown = new ArrayList<>();

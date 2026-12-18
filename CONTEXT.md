@@ -76,3 +76,6 @@ Deliverable `SHOOTER_v24.zip`. Never merge the two sprints again.
 - Double Time's speed bonus (+33% over sprint) is NOT applied; the current CodArmor speed stays.
 - Effects panel: pause menu "Effects panel" (top right) or `/scfx`. Debug: `/scdebug`.
 - `LAG_SUSPECTS.md` lists suspected mods (unmeasured).
+
+## v26 (18 Dec 2026) - hand pose fix
+v25 pose rotated the gun 105 deg around the camera, so guns swung across the screen (player screenshots). v26: rotation around the gun's own position, small defaults (pitch 30, yaw 10, roll 8, y +0.08). Config keys renamed to `handPose/handPitch/handX/handY/handZ/handYaw/handRoll` (group `tacticalSprint`) so old saved values do not stick. All Shooter Core settings are also in the Effects panel (`/scfx`, search "hand") for live tuning. Player says everything else is perfect: DO NOT change other systems.
