@@ -132,6 +132,7 @@ public class StanceController {
         slideAir = 0;
         crouch = false;
         proneVirtual = true;          // small hitbox + low camera (ParCool crawl pose)
+        CodArmorLink.stopTac(p);
         p.setSprinting(false);
         CodArmorLink.blockTacSprint();
     }

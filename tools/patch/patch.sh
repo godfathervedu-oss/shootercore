@@ -12,7 +12,9 @@ javac --release 17 -d "$W/cod" "$HERE/CodGuard.java"
 mkdir -p "$W/pc" && (cd "$W/pc" && unzip -q -o "$SRC"/ParCool-1.20.1-3.4.3.3.jar $F)
 MA=com/example/codarmormod/client/MovementAnimation.class
 (cd "$W/cod" && unzip -q -o "$SRC/CodArmor-1.1-fix.jar" $MA)
-java $X -cp "$W/tool" Patch "$W/epm/$H" "$W/pc/$F" "$W/cod/$MA"
+MC=com/example/codarmormod/client/MovementController.class
+(cd "$W/cod" && unzip -q -o "$SRC/CodArmor-1.1-fix.jar" $MC)
+java $X -cp "$W/tool" Patch "$W/epm/$H" "$W/pc/$F" "$W/cod/$MA" "$W/cod/$MC"
 # parachute pose: arms up and OUT (the original hang_down pose pulls them inward)
 HD=assets/epicparcool/animmodels/animations/biped/hang_down.json
 mkdir -p "$W/epm/$(dirname $HD)"

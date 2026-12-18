@@ -1,5 +1,6 @@
 package com.shooterlab.core.client;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import com.shooterlab.core.ShooterCore;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
@@ -8,10 +9,16 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
+import org.lwjgl.glfw.GLFW;
 
-/** Shift = sprint key. Hold (default) or click-to-toggle. Only Shift sprints may become tactical sprints. */
+/**
+ * THE tactical sprint. One state for first and third person: it is on, or you walk. There is no second "plain sprint".
+ * Shift (tap = on / tap = off, or hold) is the only trigger. CodArmor's own trigger is patched out (tools/patch); we start
+ * and stop its engine, so its first person hand animation, speed and energy are unchanged. Third person shows the R run.
+ */
 @Mod.EventBusSubscriber(modid = ShooterCore.MODID, value = Dist.CLIENT)
 public class SprintController {
+    private static final float MIN_ENERGY = 25.0F;   // CodArmor's own start threshold
     private static boolean prev, toggled, intent;
 
     public static boolean shiftIntent() { return intent; }
@@ -20,31 +27,54 @@ public class SprintController {
     static void resume(boolean running) {
         toggled = running;
         intent = running;
-        LocalPlayer p = Minecraft.getInstance().player;
-        if (p != null && running && p.input.hasForwardImpulse()) p.setSprinting(true);
+    }
+
+    private static boolean physicalDown(Minecraft mc, KeyMapping km) {
+        InputConstants.Key key = km.getKey();
+        long window = mc.getWindow().getWindow();
+        if (key.getType() == InputConstants.Type.KEYSYM) return InputConstants.isKeyDown(window, key.getValue());
+        if (key.getType() == InputConstants.Type.MOUSE) return GLFW.glfwGetMouseButton(window, key.getValue()) == GLFW.GLFW_PRESS;
+        return km.isDown();
     }
 
     @SubscribeEvent
     public static void onTick(TickEvent.ClientTickEvent e) {
         if (e.phase != TickEvent.Phase.START) return;
         Minecraft mc = Minecraft.getInstance();
-        if (mc.player == null || mc.screen != null) { prev = false; intent = false; return; }
-        KeyMapping sprint = mc.options.keySprint;
-        boolean physical = sprint.isDown();
-        if (StanceController.sliding) { prev = physical; return; }   // a slide freezes the state, it is restored afterwards
-        if (ClientConfig.SPRINT_TOGGLE.get()) {
+        LocalPlayer p = mc.player;
+        if (p == null || mc.screen != null) { prev = false; intent = false; return; }
+        KeyMapping sprintKey = mc.options.keySprint;
+        boolean physical = physicalDown(mc, sprintKey);
+        sprintKey.setDown(false);                                   // the vanilla sprint key never sprints by itself
+        if (StanceController.sliding) { prev = physical; return; }  // a slide freezes the state, it is restored afterwards
+
+        boolean toggleMode = ClientConfig.SPRINT_TOGGLE.get();
+        boolean moving = p.input.hasForwardImpulse();
+        if (toggleMode) {
             if (physical && !prev) toggled = !toggled;
-            if (toggled && !mc.player.input.hasForwardImpulse()) toggled = false;
-            if (toggled) sprint.setDown(true);
+            if (toggled && !moving) toggled = false;                // stop moving = off
             intent = toggled;
         } else {
             toggled = false;
             intent = physical;
         }
-        // sprint only ever comes from the Shift key: double tapping W is switched off
-        if (!intent && mc.player.isSprinting() && !StanceController.diving && !StanceController.proneVirtual
-                && !(CodArmorLink.present() && (CodArmorLink.state() == 7 || CodArmorLink.state() == 8)))
-            mc.player.setSprinting(false);
         prev = physical;
+
+        int st = CodArmorLink.present() ? CodArmorLink.state() : 0;
+        boolean chute = st == 7 || st == 8;
+        boolean blocked = p.isUsingItem() || mc.options.keyUse.isDown() || mc.options.keyAttack.isDown()
+                || p.isInWater() || p.isPassenger() || StanceController.diving || StanceController.proneVirtual || chute;
+        boolean tac = CodArmorLink.tacSprinting();
+        if (intent && moving && !blocked) {
+            if (!tac) {
+                if (CodArmorLink.energy() >= MIN_ENERGY) CodArmorLink.startTac(p);
+                else { toggled = false; intent = false; }           // out of breath: walk until it recharges
+            }
+        } else if (tac) {
+            CodArmorLink.stopTac(p);
+        }
+        // anything that still sprints without us (double tapping W) is cancelled
+        if (!intent && !CodArmorLink.tacSprinting() && p.isSprinting() && !chute && !StanceController.diving)
+            p.setSprinting(false);
     }
 }

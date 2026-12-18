@@ -12,6 +12,30 @@ public class CodArmorLink {
     static Field localState = Reflect.field(MC, "localState");
     static Field tacSprinting = Reflect.field(MC, "tacSprinting");
     static Field tacNeedsReset = Reflect.field(MC, "tacNeedsReset");
+    static Field tacEnergy = Reflect.field(MC, "tacEnergy");
+    static java.lang.reflect.Method startM = method("startTacSprint"), stopM = method("stopTacSprint");
+
+    private static java.lang.reflect.Method method(String name) {
+        try {
+            var m = Class.forName(MC).getDeclaredMethod(name, net.minecraft.client.player.LocalPlayer.class);
+            m.setAccessible(true);
+            return m;
+        } catch (Throwable t) { return null; }
+    }
+
+    public static float energy() {
+        try { return tacEnergy == null ? 0F : tacEnergy.getFloat(null); } catch (Throwable t) { return 0F; }
+    }
+
+    /** Shooter Core is now the only thing that starts a tactical sprint; CodArmor's own trigger is patched out */
+    public static void startTac(net.minecraft.client.player.LocalPlayer p) {
+        try { if (startM != null) startM.invoke(null, p); } catch (Throwable ignored) { }
+    }
+
+    public static void stopTac(net.minecraft.client.player.LocalPlayer p) {
+        try { if (stopM != null) stopM.invoke(null, p); } catch (Throwable ignored) { }
+    }
+
     static Field slideKey = Reflect.field(KB, "SLIDE_KEY");
 
     public static boolean present() { return localState != null && slideKey != null; }

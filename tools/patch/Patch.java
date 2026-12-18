@@ -42,6 +42,16 @@ public class Patch implements Opcodes {
             m.instructions.insert(l);
             return true;
         }, 4);
+        if (a.length > 3) edit(a[3], m -> {                                    // CodArmor: our controller starts the sprint
+            if (!m.name.equals("tickTacSprint")) return false;
+            boolean hit = false;
+            for (AbstractInsnNode n : m.instructions.toArray())
+                if (n instanceof MethodInsnNode mi && mi.getOpcode() == INVOKESTATIC && mi.name.equals("startTacSprint")) {
+                    m.instructions.set(n, new InsnNode(POP));          // drops the LocalPlayer argument, no call
+                    hit = true;
+                }
+            return hit;
+        }, 1);
         edit(a[1], m -> {                                                      // fast run can never start or continue
             if (!m.name.equals("canStart") && !m.name.equals("canContinue")) return false;
             if (!m.desc.endsWith(")Z") || (m.access & ACC_BRIDGE) != 0) return false;
