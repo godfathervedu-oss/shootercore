@@ -12,8 +12,8 @@ import net.minecraftforge.fml.common.Mod;
 import org.lwjgl.glfw.GLFW;
 
 /**
- * THE tactical sprint. One state for first and third person: it is on, or you walk. There is no second "plain sprint".
- * Shift (tap = on / tap = off, or hold) is the only trigger. CodArmor's own trigger is patched out (tools/patch); we start
+ * Two separate sprints. Double tapping W = the normal vanilla sprint (normal run animation, nothing of ours).
+ * Shift (tap = on / tap = off, or hold) = the TACTICAL sprint, one state for first and third person. CodArmor's own trigger is patched out (tools/patch); we start
  * and stop its engine, so its first person hand animation, speed and energy are unchanged. Third person shows the R run.
  */
 @Mod.EventBusSubscriber(modid = ShooterCore.MODID, value = Dist.CLIENT)
@@ -45,7 +45,7 @@ public class SprintController {
         if (p == null || mc.screen != null) { prev = false; intent = false; return; }
         KeyMapping sprintKey = mc.options.keySprint;
         boolean physical = physicalDown(mc, sprintKey);
-        sprintKey.setDown(false);                                   // the vanilla sprint key never sprints by itself
+        sprintKey.setDown(false);                                   // Shift never starts a plain sprint, only the tactical one
         if (StanceController.sliding) { prev = physical; return; }  // a slide freezes the state, it is restored afterwards
 
         boolean toggleMode = ClientConfig.SPRINT_TOGGLE.get();
@@ -72,9 +72,7 @@ public class SprintController {
             }
         } else if (tac) {
             CodArmorLink.stopTac(p);
+            if (!intent || blocked) p.setSprinting(false);          // switching it off walks, it never turns into a plain sprint
         }
-        // anything that still sprints without us (double tapping W) is cancelled
-        if (!intent && !CodArmorLink.tacSprinting() && p.isSprinting() && !chute && !StanceController.diving)
-            p.setSprinting(false);
     }
 }

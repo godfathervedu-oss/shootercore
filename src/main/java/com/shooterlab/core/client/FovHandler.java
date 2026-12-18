@@ -60,10 +60,7 @@ public class FovHandler {
         if (mc.player == null || event.getPlayer() != mc.player) return;
         boolean tac = CodArmorLink.present() && (CodArmorLink.state() == 2 || CodArmorLink.tacSprinting());
         if (!mc.options.getCameraType().isFirstPerson()) return;
-        if (!tac) {   // no second kind of sprint: nothing but the tactical sprint may widen the view
-            if (mc.player.isSprinting()) event.setNewFovModifier(1.0F);
-            return;
-        }
+        if (!tac) return;
         float cap = (float) (double) ClientConfig.TAC_FOV_FIRST.get();
         if (event.getNewFovModifier() > cap) event.setNewFovModifier(cap);
     }

@@ -143,7 +143,9 @@ public class MotionBridge {
             Minecraft mc = Minecraft.getInstance();
             int st = CodArmorLink.present() ? CodArmorLink.state() : 0;
             Object motion = null;
-            if (StanceController.diving) {
+            if (TpsSprint.wanted() && FAST_RUN != null) {
+                motion = FAST_RUN;   // tactical sprint = the R run, last word
+            } else if (StanceController.diving) {
                 motion = DIVE;    // one dive pose for the whole flight: it rotates to flat and holds there
             } else if (StanceController.sliding && SLIDING != null) {
                 motion = SLIDING;
