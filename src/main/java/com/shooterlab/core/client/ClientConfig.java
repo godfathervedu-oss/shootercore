@@ -20,8 +20,8 @@ public class ClientConfig {
                 .defineInRange("thirdPersonFov", 70, 30, 110);
         b.pop();
         b.push("movement");
-        SPRINT_TOGGLE = b.comment("false = hold Shift for tactical sprint, true = tap Shift to toggle it.")
-                .define("sprintToggle", false);
+        SPRINT_TOGGLE = b.comment("true = tap Shift once to sprint and again to stop, false = hold Shift. Double tapping W never sprints.")
+                .define("sprintToggleMode", true);
         HOLD_TICKS = b.comment("Ticks the stance key (C) must be held to count as a hold (20 ticks = 1 second).")
                 .defineInRange("holdTicksV2", 10, 3, 30);
         b.pop();

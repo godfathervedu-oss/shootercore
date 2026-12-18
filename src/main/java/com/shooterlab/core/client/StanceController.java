@@ -26,6 +26,7 @@ import net.minecraftforge.fml.common.Mod;
 public class StanceController {
     private static boolean forced;
     static boolean prevDown, holdFired, runningAtPress, crouch, proneVirtual, proneFromDive, diving, sliding;
+    static boolean slideWasRunning;
     static Vec3 diveHv = Vec3.ZERO, slideHv = Vec3.ZERO;
     static int held, codPulse, crawlPulse, diveTicks, cooldown, shakeTicks, landedTicks, slideTicks, slideAir, slideCooldown;
 
@@ -71,11 +72,11 @@ public class StanceController {
             Vec3 mv = p.getDeltaMovement();
             if (p.horizontalCollision) slideHv = Vec3.ZERO;
             p.setDeltaMovement(slideHv.x, mv.y, slideHv.z);
-            slideHv = slideHv.scale(0.925);
+            slideHv = slideHv.scale(0.94);
             p.setSprinting(false);
             slideAir = p.onGround() ? 0 : slideAir + 1;
             double sp = Math.sqrt(slideHv.x * slideHv.x + slideHv.z * slideHv.z);
-            if (slideTicks > 28 || sp < 0.09 || slideAir > 4 || p.isInWater()) endSlide();
+            if (slideTicks > 36 || sp < 0.08 || slideAir > 4 || p.isInWater()) endSlide();
         }
 
         // dolphin dive physics: momentum from your running speed, no air control, goes flat at the top and lands prone
@@ -123,7 +124,8 @@ public class StanceController {
             dir = new Vec3(look.x, 0, look.z);
             dir = dir.lengthSqr() < 1.0E-4 ? Vec3.ZERO : dir.normalize();
         }
-        double hs = Mth.clamp(sp * 1.6 + 0.12, 0.45, 0.78);
+        slideWasRunning = p.isSprinting() || SprintController.shiftIntent() || (CodArmorLink.present() && CodArmorLink.tacSprinting());
+        double hs = Mth.clamp(sp * 1.75 + 0.15, 0.52, 0.88);
         slideHv = dir.scale(hs);
         sliding = true;
         slideTicks = 0;
@@ -139,6 +141,7 @@ public class StanceController {
         sliding = false;
         slideCooldown = 12;
         proneVirtual = false;         // a slide ends standing (hold C afterwards for prone)
+        SprintController.resume(slideWasRunning);   // running before = running after, walking = walking
     }
 
     /** logout / world change: never carry a state into the next world */

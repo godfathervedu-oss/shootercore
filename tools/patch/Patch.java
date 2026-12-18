@@ -28,6 +28,20 @@ public class Patch implements Opcodes {
             }
             return false;
         }, 2);
+        if (a.length > 2) edit(a[2], m -> {                                    // CodArmor: first person only
+            if (!m.name.equals("onRenderPlayerPre") && !m.name.equals("onRenderPlayerPost")
+                    && !m.name.equals("onCameraAngles") && !m.name.equals("onComputeFov")) return false;
+            LabelNode go = new LabelNode();
+            InsnList l = new InsnList();
+            l.add(new VarInsnNode(ALOAD, 0));
+            l.add(new MethodInsnNode(INVOKESTATIC, "com/example/codarmormod/shooterpatch/CodGuard", "skip", "(Ljava/lang/Object;)Z", false));
+            l.add(new JumpInsnNode(IFEQ, go));
+            l.add(new InsnNode(RETURN));
+            l.add(go);
+            l.add(new FrameNode(F_SAME, 0, null, 0, null));
+            m.instructions.insert(l);
+            return true;
+        }, 4);
         edit(a[1], m -> {                                                      // fast run can never start or continue
             if (!m.name.equals("canStart") && !m.name.equals("canContinue")) return false;
             if (!m.desc.endsWith(")Z") || (m.access & ACC_BRIDGE) != 0) return false;

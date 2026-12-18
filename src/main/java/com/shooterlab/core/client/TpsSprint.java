@@ -73,7 +73,8 @@ public class TpsSprint {
     /** no roll from other mods while sprinting in third person */
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onAngles(ViewportEvent.ComputeCameraAngles e) {
-        if (StanceController.shakeTicks <= 0 && wanted()) e.setRoll(0.0F);
+        if (StanceController.shakeTicks <= 0 && !Minecraft.getInstance().options.getCameraType().isFirstPerson())
+            e.setRoll(0.0F);
     }
 
     /** TaCZ keeps playing the inspect clip over a reload: break out of it as the reload key goes down */
