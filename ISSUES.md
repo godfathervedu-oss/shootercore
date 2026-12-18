@@ -17,3 +17,8 @@ Status: OPEN, FIXED-UNTESTED (built, not confirmed by player), CONFIRMED.
 | 11 | 12-17 | v21 | Shift-hold sprint still lives in Shooter Core `SprintController`, not patched into CodArmor | works today, left alone. Move only if it misbehaves | OPEN |
 | 12 | 12-17 | v21 | Effects panel only reaches mods with Forge configs; some values need a restart | patch mods that have no option | OPEN |
 | 13 | 12-17 | v21 | Patched EPM / ParCool jars never run in game | on a mod-loading crash restore the original jars and read latest.log | OPEN |
+| 14 | 12-18 | v21 | Player model jitters / "falls" a bit in TPS, camera roll | CodArmor `MovementAnimation` (onRenderPlayerPre/Post, onCameraAngles, onComputeFov) tilts, sinks and rolls the model/camera in third person too; vanilla view bobbing also runs in TPS. v22: `CodGuard` patch (first person + parachute only), `CameraSplit` | FIXED-UNTESTED |
+| 15 | 12-18 | v21 | TPS parachute arms go inward | `hang_down` clip has elbows 0.14 inside the shoulders (FK check). v22: `tools/patch/widen_arms.py` leans the upper arms 28 deg outward. Also changes ledge hanging a bit | FIXED-UNTESTED |
+| 16 | 12-18 | v21 | Double tapping W still sprinted | v22: sprint without Shift is cancelled; config `sprintToggleMode` (default tap on / tap off, false = hold) | FIXED-UNTESTED |
+| 17 | 12-18 | v21 | Slide short; run lost after slide | v22: faster start (0.52-0.88), decay 0.94, 36 ticks; running before a slide = running after | FIXED-UNTESTED |
+| 18 | 12-18 | v22 | CodArmor visuals in third person are now cut, CodArmor TPS FOV modifier too | if the parachute loses its tilt look at `CodGuard` (state 7/8 are exempt) | OPEN (watch) |

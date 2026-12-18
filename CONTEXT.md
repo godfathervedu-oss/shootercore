@@ -52,3 +52,9 @@ The mod jars are not in this repo (size / licences). The player uploads them as 
 - Patcher: `tools/patch/patch.sh <original jars dir> <out dir>` (needs JDK 17). `TacHook` makes a TPS CodArmor sprint count as fast run inside Epic ParCool Momentum; ParCool `FastRun.canStart/canContinue` return false.
 - In game: `/scdebug` overlay, `/scfx` or pause menu "Effects panel".
 - Next: get the player's recording with `/scdebug` on, then issues 6, 7, 8.
+
+## v22 (18 Dec 2026)
+- Delivery is now the **full modpack zip** `SHOOTER_v22.zip` (original zip with 4 jars replaced: shootercore, SHOOTER_UNIFIED, ParCool, CodArmor). Touch HUD is not included (separate, optional).
+- Patcher now also patches CodArmor (`CodGuard`) and rewrites the `hang_down` clip. Run `tools/patch/patch.sh <dir with ORIGINAL jars + epic-fight jar> <out>` (needs JDK 17 + python3 + numpy).
+- Single sprint owner: `SprintController` (Shift, toggle or hold, no double tap); CodArmor keeps speed/energy/FPS effects.
+- Build releases: `build-v21` (branch `v21`, version v22 inside).
