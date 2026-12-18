@@ -23,7 +23,10 @@ import net.minecraftforge.fml.common.Mod;
  */
 @Mod.EventBusSubscriber(modid = ShooterCore.MODID, value = Dist.CLIENT)
 public class TacSprint {
-    static float charge = 1.0F, blend, blendOld;
+    static float charge = 1.0F, blend, blendOld, heaviness, heavinessWas, trailYaw, trailPitch, trailYawWas, trailPitchWas, lastYaw, lastPitch;
+    static boolean freeing;
+    static final Rig RIG = new Rig((int) System.nanoTime());
+    private static final java.util.Map<String, Boolean> HEAVY = new java.util.concurrent.ConcurrentHashMap<>();
     static int lock;
     static boolean active;
 
@@ -34,11 +37,30 @@ public class TacSprint {
         if (e.phase != TickEvent.Phase.END) return;
         Minecraft mc = Minecraft.getInstance();
         LocalPlayer p = mc.player;
-        if (p == null) { charge = 1.0F; blend = blendOld = 0; lock = 0; active = false; return; }
+        if (p == null) {
+            charge = 1.0F; blend = blendOld = 0; lock = 0; active = false;
+            RIG.reset(); heaviness = heavinessWas = 0; freeing = false;
+            return;
+        }
         active = CodArmorLink.present() && CodArmorLink.tacSprinting();
         blendOld = blend;
         blend += ((active ? 1.0F : 0.0F) - blend) * (active ? 0.32F : 0.55F);   // Double Time's easing
         if (blend < 0.001F) blend = 0;
+        // Double Time's rig: weight by gun type, footfalls, and the turn lag of the gun
+        heavinessWas = heaviness;
+        heaviness += ((heavyGun(p.getMainHandItem()) ? 1.0F : 0.0F) - heaviness) * 0.25F;
+        float speed = (float) Math.hypot(p.getX() - p.xo, p.getZ() - p.zo);
+        float drop = (float) Math.max(0.0, -p.getDeltaMovement().y);
+        RIG.tick(p.onGround(), speed, drop, heaviness);
+        boolean nowFreeing = freeingOffHand(p);
+        if (nowFreeing && !freeing) RIG.letGo();
+        freeing = nowFreeing;
+        trailYawWas = trailYaw;
+        trailPitchWas = trailPitch;
+        trailYaw = Mth.clamp((trailYaw + Mth.wrapDegrees(p.getYRot() - lastYaw)) * 0.66F, -28.0F, 28.0F);
+        trailPitch = Mth.clamp((trailPitch + (p.getXRot() - lastPitch)) * 0.66F, -28.0F, 28.0F);
+        lastYaw = p.getYRot();
+        lastPitch = p.getXRot();
         double run = ClientConfig.TAC_RUN.get();
         if (active) {
             if (run > 0) charge -= 1.0F / (float) (run * 20.0);
@@ -64,24 +86,94 @@ public class TacSprint {
         return ModeController.holdingGun(p) || GunStyleMap.isGunClass(p.getMainHandItem().getItem().getClass());
     }
 
+    static boolean heavyGun(net.minecraft.world.item.ItemStack stack) {
+        if (stack.isEmpty() || stack.getTag() == null || !stack.getTag().contains("GunId")) return false;
+        String id = stack.getTag().getString("GunId");
+        Boolean known = HEAVY.get(id);
+        if (known != null) return known;
+        try {
+            Object index = ((java.util.Optional<?>) Class.forName("com.tacz.guns.api.TimelessAPI")
+                    .getMethod("getCommonGunIndex", net.minecraft.resources.ResourceLocation.class)
+                    .invoke(null, new net.minecraft.resources.ResourceLocation(id))).orElse(null);
+            if (index == null) return false;                          // gun data not loaded yet, ask again later
+            String type = String.valueOf(index.getClass().getMethod("getType").invoke(index));
+            boolean heavy = type.equals("sniper") || type.equals("mg") || type.equals("rpg");
+            HEAVY.put(id, heavy);
+            return heavy;
+        } catch (Throwable t) { return false; }
+    }
+
+    static boolean freeingOffHand(LocalPlayer p) {
+        return blend >= 0.35F && heaviness < 0.5F && ClientConfig.HR_ON.get() && gunInHand(p);
+    }
+
     @SubscribeEvent(priority = EventPriority.HIGH)
     public static void hand(RenderHandEvent e) {
         Minecraft mc = Minecraft.getInstance();
         LocalPlayer p = mc.player;
-        if (p == null || e.getHand() != InteractionHand.MAIN_HAND || !ClientConfig.HR_ON.get()) return;
-        float b = Mth.lerp(e.getPartialTick(), blendOld, blend);
-        if (b < 0.01F || !gunInHand(p)) return;
-        float side = p.getMainArm() == HumanoidArm.RIGHT ? 1.0F : -1.0F;
+        if (p == null || blend < 0.01F || !ClientConfig.HR_ON.get() || e.getItemStack().isEmpty() || !gunInHand(p)) return;
+        boolean weaponHand = e.getHand() == InteractionHand.MAIN_HAND;
+        HumanoidArm arm = weaponHand ? p.getMainArm() : p.getMainArm().getOpposite();
+        float side = arm == HumanoidArm.RIGHT ? 1.0F : -1.0F;
+        float partial = e.getPartialTick();
+        float now = Mth.lerp(partial, blendOld, blend);
+        float heavy = Mth.lerp(partial, heavinessWas, heaviness);
+        float scale = (float) (double) ClientConfig.HAND_MOTION.get();
         var ps = e.getPoseStack();
-        float bob = Mth.sin(p.walkDist * 2.2F) * b;                      // light footstep sway
-        // turn the gun around where it sits in the hand (about where vanilla draws a held item), never around the camera
-        float px = 0.56F * side, py = -0.50F, pz = -0.80F;
-        ps.translate(ClientConfig.HR_X.get() * b * side, ClientConfig.HR_Y.get() * b + bob * 0.015, ClientConfig.HR_Z.get() * b);
-        ps.translate(px, py, pz);
-        ps.mulPose(Axis.ZP.rotationDegrees((float) (ClientConfig.HR_ROLL.get() * b) * side + bob * 1.5F));
-        ps.mulPose(Axis.XP.rotationDegrees((float) (ClientConfig.HR_PITCH.get() * b)));
-        ps.mulPose(Axis.YP.rotationDegrees((float) (ClientConfig.HR_YAW.get() * b) * side));
-        ps.translate(-px, -py, -pz);
+        if (weaponHand) {
+            if (freeingOffHand(p) && p.getOffhandItem().isEmpty()) freeArm(e, -side, RIG.free.at(partial));
+            raise(ps, side, now, partial, heavy, scale);
+        } else {
+            float swing = Mth.clamp(RIG.pitch.at(partial) / 12.0F, -1.0F, 1.0F);
+            ps.translate(0.0, -swing * now * scale * 0.05, -swing * now * scale * 0.09);
+            ps.mulPose(Axis.XP.rotationDegrees(-swing * now * scale * 18.0F));
+        }
+    }
+
+    /** the support arm comes off the gun and is drawn on its own (Double Time's freeArm) */
+    private static void freeArm(RenderHandEvent e, float side, float lift) {
+        Minecraft mc = Minecraft.getInstance();
+        if (!(mc.getEntityRenderDispatcher().getRenderer(mc.player) instanceof net.minecraft.client.renderer.entity.player.PlayerRenderer renderer)) return;
+        float pitch = -18.0F + 10.0F * lift;
+        if (pitch <= -16.0F) return;
+        var ps = e.getPoseStack();
+        ps.pushPose();
+        ps.mulPose(Axis.YP.rotationDegrees(-side * (8.0F - 3.0F * Mth.clamp(lift, 0.0F, 1.0F))));
+        ps.mulPose(Axis.XP.rotationDegrees(pitch));
+        ps.translate(side * 0.64000005F, -0.6F, -0.71999997F);
+        ps.mulPose(Axis.YP.rotationDegrees(side * 45.0F));
+        ps.translate(side * -1.0F, 3.6F, 3.5F);
+        ps.mulPose(Axis.ZP.rotationDegrees(side * 120.0F));
+        ps.mulPose(Axis.XP.rotationDegrees(200.0F));
+        ps.mulPose(Axis.YP.rotationDegrees(side * -135.0F));
+        ps.translate(side * 5.6F, 0.0F, 0.0F);
+        if (side < 0.0F) renderer.renderRightHand(ps, e.getMultiBufferSource(), e.getPackedLight(), mc.player);
+        else renderer.renderLeftHand(ps, e.getMultiBufferSource(), e.getPackedLight(), mc.player);
+        ps.popPose();
+    }
+
+    private static float trail(float was, float is, float partial) {
+        return Mth.clamp(Mth.lerp(partial, was, is) * 0.25F, -7.0F, 7.0F);
+    }
+
+    private static void raise(com.mojang.blaze3d.vertex.PoseStack ps, float side, float now, float partial, float heavy, float scale) {
+        float k = now * (float) (double) ClientConfig.HAND_SCALE.get();
+        ps.mulPose(Axis.XP.rotationDegrees(-RIG.pitch.at(partial) * now * scale));
+        ps.mulPose(Axis.YP.rotationDegrees(RIG.yaw.at(partial) * now * scale));
+        float lag = Mth.lerp(heavy, 1.0F, 1.3F);
+        ps.mulPose(Axis.YP.rotationDegrees(trail(trailYawWas, trailYaw, partial) * now * lag));
+        ps.mulPose(Axis.XP.rotationDegrees(trail(trailPitchWas, trailPitch, partial) * now * lag));
+        float x = (float) Mth.lerp((double) heavy, ClientConfig.L_X.get(), ClientConfig.H_X.get());
+        float y = (float) Mth.lerp((double) heavy, ClientConfig.L_Y.get(), ClientConfig.H_Y.get());
+        float z = (float) Mth.lerp((double) heavy, ClientConfig.L_Z.get(), ClientConfig.H_Z.get());
+        float pitch = (float) Mth.lerp((double) heavy, ClientConfig.L_PITCH.get(), ClientConfig.H_PITCH.get());
+        float yaw = (float) Mth.lerp((double) heavy, ClientConfig.L_YAW.get(), ClientConfig.H_YAW.get());
+        float roll = (float) Mth.lerp((double) heavy, ClientConfig.L_ROLL.get(), ClientConfig.H_ROLL.get());
+        ps.translate(side * x * k, y * k, z * k);
+        ps.mulPose(Axis.ZP.rotationDegrees(side * RIG.roll.at(partial) * now * scale));
+        ps.mulPose(Axis.XP.rotationDegrees(pitch * k));
+        ps.mulPose(Axis.YP.rotationDegrees(side * yaw * k));
+        ps.mulPose(Axis.ZP.rotationDegrees(side * roll * k));
     }
 
     @SubscribeEvent

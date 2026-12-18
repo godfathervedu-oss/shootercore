@@ -26,7 +26,13 @@ import net.minecraftforge.fml.common.Mod;
 public class StanceController {
     private static boolean forced;
     static boolean prevDown, holdFired, runningAtPress, crouch, proneVirtual, proneFromDive, diving, sliding;
-    static boolean slideWasRunning;
+    static boolean slideWasRunning, runBefore;
+
+    /** the stance (slide / dive / prone) ends: go back to the run you were in, or keep walking */
+    static void leaveStance() {
+        if (runBefore) SprintController.resume(true);
+        runBefore = false;
+    }
     static Vec3 diveHv = Vec3.ZERO, slideHv = Vec3.ZERO;
     static int held, codPulse, crawlPulse, diveTicks, cooldown, shakeTicks, landedTicks, slideTicks, slideAir, slideCooldown;
 
@@ -57,7 +63,7 @@ public class StanceController {
         KeyMapping crawl = ParcoolLink.crawlKey();
         if (crawl != null) { crawl.setDown(crawlPulse > 0 || proneVirtual); if (crawlPulse > 0) crawlPulse--; }
 
-        if (proneVirtual && mc.options.keyJump.isDown()) proneVirtual = false;
+        if (proneVirtual && mc.options.keyJump.isDown()) { proneVirtual = false; leaveStance(); }
         if (p.isSprinting() && crouch) crouch = false;
         // double-tap-W sprint stays a NORMAL sprint: only Shift sprints may become tactical
         if (p.isSprinting() && !CodArmorLink.tacSprinting() && !SprintController.shiftIntent()) CodArmorLink.blockTacSprint();
@@ -101,15 +107,15 @@ public class StanceController {
         int st = CodArmorLink.state();
         if (CodArmorLink.present() && (st == 8 || st == 7 || st == 6 || st == 1)) { codPulse = 2; return; } // cut parachute / let go / end slide
         if (runningAtPress) { if (slideCooldown == 0 && p.onGround() && !p.isInWater()) startSlide(p); }
-        else if (proneVirtual) proneVirtual = false;
+        else if (proneVirtual) { proneVirtual = false; leaveStance(); }
         else crouch = !crouch;
     }
 
     private static void onHold(LocalPlayer p) {
         if (sliding) { endSlide(); return; }
-        if (proneVirtual) { proneVirtual = false; return; }
-        if (runningAtPress) { if (cooldown == 0 && p.onGround()) dive(p); }
-        else { crouch = false; startProne(); }
+        if (proneVirtual) { proneVirtual = false; leaveStance(); return; }
+        if (runningAtPress) { if (cooldown == 0 && p.onGround()) { runBefore = true; dive(p); } }
+        else { crouch = false; runBefore = false; startProne(); }
     }
 
     private static void startProne() { proneVirtual = true; }
@@ -142,12 +148,13 @@ public class StanceController {
         sliding = false;
         slideCooldown = 12;
         proneVirtual = false;         // a slide ends standing (hold C afterwards for prone)
-        SprintController.resume(slideWasRunning);   // running before = running after, walking = walking
+        runBefore = slideWasRunning;
+        leaveStance();                // running before = running after, walking = walking (never tactical)
     }
 
     /** logout / world change: never carry a state into the next world */
     static void reset() {
-        diving = false; sliding = false; proneVirtual = false; proneFromDive = false; crouch = false; prevDown = false; holdFired = false;
+        diving = false; sliding = false; proneVirtual = false; proneFromDive = false; runBefore = false; crouch = false; prevDown = false; holdFired = false;
         diveHv = Vec3.ZERO; slideHv = Vec3.ZERO; shakeTicks = 0; codPulse = 0; crawlPulse = 0;
     }
 

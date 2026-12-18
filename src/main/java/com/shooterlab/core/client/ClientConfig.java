@@ -10,7 +10,7 @@ public class ClientConfig {
     public static final ForgeConfigSpec.BooleanValue UNIFIED_EPIC, BLOCK_DEFAULT_THIRD, CHUTE_THIRD_PERSON, GUN_VANILLA_ARMS;
     public static final ForgeConfigSpec.BooleanValue PRESET_APPLIED;
     public static final ForgeConfigSpec.ConfigValue<String> SHOULDER_SIDE;
-    public static final ForgeConfigSpec.DoubleValue TAC_RUN, TAC_HOLD, TAC_REFILL, TAC_WIDEN, HR_PITCH, HR_X, HR_Y, HR_Z, HR_YAW, HR_ROLL;
+    public static final ForgeConfigSpec.DoubleValue TAC_RUN, TAC_HOLD, TAC_REFILL, TAC_WIDEN, HAND_SCALE, HAND_MOTION, L_PITCH, L_X, L_Y, L_Z, L_YAW, L_ROLL, H_PITCH, H_X, H_Y, H_Z, H_YAW, H_ROLL;
     public static final ForgeConfigSpec.BooleanValue TAC_BAR, HR_ON;
     public static final ForgeConfigSpec.IntValue TAC_BAR_Y;
     public static final ForgeConfigSpec.DoubleValue AIM_X_MUL, AIM_Y_MUL, AIM_Z_MUL, AIM_FOV_MUL, TPS_TAC_FOV, TAC_FOV_FIRST, TAC_FOV_THIRD;
@@ -55,13 +55,21 @@ public class ClientConfig {
         TAC_WIDEN = b.comment("How much wider the view gets while tactical sprinting, first AND third person (Double Time: 0.30 = 30%).").defineInRange("fovWiden", 0.30, 0.0, 1.0);
         TAC_BAR = b.comment("Show the charge bar above the hotbar.").define("showBar", true);
         TAC_BAR_Y = b.comment("Bar height offset in pixels (negative = up).").defineInRange("barY", -35, -400, 400);
-        HR_ON = b.comment("First person: lift the gun slightly while tactical sprinting.").define("handPose", true);
-        HR_PITCH = b.comment("How far the muzzle tips up, degrees. Starts small: gun mods already play their own run pose.").defineInRange("handPitch", 30.0, 0.0, 90.0);
-        HR_X = b.comment("Gun shifts sideways, positive = towards the weapon hand.").defineInRange("handX", 0.0, -1.0, 1.0);
-        HR_Y = b.comment("Gun shifts up (positive) or down.").defineInRange("handY", 0.08, -1.0, 1.0);
-        HR_Z = b.comment("Gun shifts away (negative) or towards you.").defineInRange("handZ", 0.0, -1.0, 1.0);
-        HR_YAW = b.comment("Turns the muzzle inwards, degrees.").defineInRange("handYaw", 10.0, -45.0, 45.0);
-        HR_ROLL = b.comment("Cants the gun, degrees.").defineInRange("handRoll", 8.0, -45.0, 45.0);
+        HR_ON = b.comment("First person: the tactical sprint hand animation (ported from Double Time).").define("handPose", true);
+        HAND_SCALE = b.comment("How strong the whole pose is: 1 = the original, lower to tone it down.").defineInRange("handIntensity", 1.0, 0.0, 1.5);
+        HAND_MOTION = b.comment("Footstep bob and sway strength (Double Time motion_scale).").defineInRange("handMotion", 1.0, 0.0, 2.0);
+        L_PITCH = b.defineInRange("lightPitch", 105.0, 0.0, 180.0);
+        L_X = b.defineInRange("lightX", 0.8, -2.0, 2.0);
+        L_Y = b.defineInRange("lightY", -0.85, -2.0, 2.0);
+        L_Z = b.defineInRange("lightZ", -0.8, -2.0, 2.0);
+        L_YAW = b.defineInRange("lightYaw", 14.0, -90.0, 90.0);
+        L_ROLL = b.defineInRange("lightRoll", 18.0, -90.0, 90.0);
+        H_PITCH = b.comment("Heavy carry (sniper, mg, rpg): both hands on the weapon.").defineInRange("heavyPitch", 105.0, 0.0, 180.0);
+        H_X = b.defineInRange("heavyX", 0.75, -2.0, 2.0);
+        H_Y = b.defineInRange("heavyY", -0.95, -2.0, 2.0);
+        H_Z = b.defineInRange("heavyZ", -0.75, -2.0, 2.0);
+        H_YAW = b.defineInRange("heavyYaw", 14.0, -90.0, 90.0);
+        H_ROLL = b.defineInRange("heavyRoll", 18.0, -90.0, 90.0);
         b.pop();
         b.push("sprintFov");
         TPS_TAC_FOV = b.comment("Third person widening during a tactical sprint. 1.2 is the value CodArmor uses.")

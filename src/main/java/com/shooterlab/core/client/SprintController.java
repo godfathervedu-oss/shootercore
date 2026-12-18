@@ -32,9 +32,12 @@ public class SprintController {
 
     /** after a slide: go back to running if you were running */
     static void resume(boolean running) {
-        toggled = running;
-        intent = running;
+        toggled = false;
+        intent = false;
+        resumeTicks = running ? 8 : 0;      // running before = a plain run after; walking stays walking; never the tactical sprint
     }
+
+    private static int resumeTicks;
 
     private static boolean physicalDown(Minecraft mc, KeyMapping km) {
         InputConstants.Key key = km.getKey();
@@ -55,6 +58,10 @@ public class SprintController {
         sprintKey.setDown(false);                                   // Shift never starts a plain sprint, only the tactical one
         if (StanceController.sliding) { prev = physical; return; }  // a slide freezes the state, it is restored afterwards
 
+        if (resumeTicks > 0 && !StanceController.diving && !StanceController.proneVirtual) {
+            resumeTicks--;
+            if (p.input.hasForwardImpulse()) { p.setSprinting(true); resumeTicks = 0; }
+        }
         boolean toggleMode = ClientConfig.SPRINT_TOGGLE.get();
         boolean moving = p.input.hasForwardImpulse();
         if (toggleMode) {
