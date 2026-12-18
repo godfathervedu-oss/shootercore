@@ -63,3 +63,8 @@ The mod jars are not in this repo (size / licences). The player uploads them as 
 - `SprintController` is the ONLY owner of tactical sprint (Shift toggle or hold). It calls CodArmor's private `startTacSprint/stopTacSprint` by reflection; `tools/patch` removes CodArmor's own start call in `tickTacSprint`. CodArmor still supplies the first person hand pose, speed, energy (min 25 to start).
 - Out of energy = walking. Aiming, shooting, using an item, water, slide, dive, prone and parachute stop it (toggle mode resumes after).
 - Deliverable: `SHOOTER_v23.zip` (full pack).
+
+## v24 (18 Dec 2026) - CORRECTION of v22/v23
+Player's model: TWO sprints. Double tap W = normal vanilla sprint (normal run animation). Shift (toggle or hold) = tactical sprint:
+first person = CodArmor hand pose, third person = EPM "R run" (`TacHook` + late FAST_RUN in `MotionBridge`). Shift never starts a plain sprint; switching tactical sprint off walks.
+Deliverable `SHOOTER_v24.zip`. Never merge the two sprints again.
