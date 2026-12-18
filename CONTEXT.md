@@ -58,3 +58,8 @@ The mod jars are not in this repo (size / licences). The player uploads them as 
 - Patcher now also patches CodArmor (`CodGuard`) and rewrites the `hang_down` clip. Run `tools/patch/patch.sh <dir with ORIGINAL jars + epic-fight jar> <out>` (needs JDK 17 + python3 + numpy).
 - Single sprint owner: `SprintController` (Shift, toggle or hold, no double tap); CodArmor keeps speed/energy/FPS effects.
 - Build releases: `build-v21` (branch `v21`, version v22 inside).
+
+## v23 (18 Dec 2026)
+- `SprintController` is the ONLY owner of tactical sprint (Shift toggle or hold). It calls CodArmor's private `startTacSprint/stopTacSprint` by reflection; `tools/patch` removes CodArmor's own start call in `tickTacSprint`. CodArmor still supplies the first person hand pose, speed, energy (min 25 to start).
+- Out of energy = walking. Aiming, shooting, using an item, water, slide, dive, prone and parachute stop it (toggle mode resumes after).
+- Deliverable: `SHOOTER_v23.zip` (full pack).
