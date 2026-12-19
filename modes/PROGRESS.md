@@ -1,4 +1,6 @@
 # Progress log (newest first). Update after every push.
+## 2026-12-19 later (chat 1)
+- v0.3.0: skin selector + circular zone (`/hub zone ...`). Maps converted (SHOOTER_MAPS.zip). See HANDOFF.md for who does what.
 ## 2026-12-19
 - Branch `modes` created from `v21`; docs written (README, CONTEXT, RESEARCH, PLAN, DESIGN).
 - P1: mod `shooterhub` 0.1.0 compiles on CI (release `build-modes`, jar `shooterhub-0.1.0.jar`): title button SHOOTER PACK, hub screen (panorama, skin card, flat buttons), multiplayer hub (Quick Play / Private / Friends are greyed placeholders), training range launcher (opens a save with `training` or `range` in its name). NOT yet tested in game: first thing the player must check is that the title button shows and the hub opens by touch.
