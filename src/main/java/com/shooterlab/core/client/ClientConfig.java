@@ -10,7 +10,7 @@ public class ClientConfig {
     public static final ForgeConfigSpec.BooleanValue UNIFIED_EPIC, BLOCK_DEFAULT_THIRD, CHUTE_THIRD_PERSON, GUN_VANILLA_ARMS;
     public static final ForgeConfigSpec.BooleanValue PRESET_APPLIED;
     public static final ForgeConfigSpec.ConfigValue<String> SHOULDER_SIDE;
-    public static final ForgeConfigSpec.DoubleValue TAC_RUN, TAC_HOLD, TAC_REFILL, TAC_WIDEN, HAND_SCALE, HAND_MOTION, L_PITCH, L_X, L_Y, L_Z, L_YAW, L_ROLL, H_PITCH, H_X, H_Y, H_Z, H_YAW, H_ROLL;
+    public static final ForgeConfigSpec.DoubleValue SLIDE_SPEED, SLIDE_LENGTH, TAC_RUN, TAC_HOLD, TAC_REFILL, TAC_WIDEN, HAND_SCALE, HAND_MOTION, L_PITCH, L_X, L_Y, L_Z, L_YAW, L_ROLL, H_PITCH, H_X, H_Y, H_Z, H_YAW, H_ROLL;
     public static final ForgeConfigSpec.BooleanValue TAC_BAR, HR_ON;
     public static final ForgeConfigSpec.IntValue TAC_BAR_Y;
     public static final ForgeConfigSpec.DoubleValue AIM_X_MUL, AIM_Y_MUL, AIM_Z_MUL, AIM_FOV_MUL, TPS_TAC_FOV, TAC_FOV_FIRST, TAC_FOV_THIRD;
@@ -47,6 +47,10 @@ public class ClientConfig {
                 .defineInRange("aimOffsetZMul", 0.42, 0.1, 1.5);
         AIM_FOV_MUL = b.comment("Over-the-shoulder aim: FOV multiplier while aiming (smaller = more zoom).")
                 .defineInRange("aimFovMul", 0.88, 0.5, 1.2);
+        b.pop();
+        b.push("slide");
+        SLIDE_SPEED = b.comment("Slide speed multiplier.").defineInRange("speed", 1.0, 0.3, 3.0);
+        SLIDE_LENGTH = b.comment("Slide length multiplier.").defineInRange("length", 1.0, 0.3, 3.0);
         b.pop();
         b.push("tacticalSprint");
         TAC_RUN = b.comment("Seconds of tactical sprint from a full bar (Double Time: 3). 0 = never runs out.").defineInRange("runSeconds", 3.0, 0.0, 60.0);

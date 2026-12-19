@@ -71,19 +71,18 @@ public class StanceController {
 
         // slide: momentum from your running speed that fades out, ends standing
         // one steady pose: otherwise vanilla stands the player up between ParCool's updates and the camera bounces
-        if (proneVirtual) { p.setForcedPose(Pose.SWIMMING); forced = true; }
-        else if (forced) { p.setForcedPose(null); forced = false; }
+        holdPose(p);
         if (sliding) {
             CodArmorLink.blockTacSprint();   // keeps tactical sprint from restarting mid-slide
             slideTicks++;
             Vec3 mv = p.getDeltaMovement();
             if (p.horizontalCollision) slideHv = Vec3.ZERO;
             p.setDeltaMovement(slideHv.x, mv.y, slideHv.z);
-            slideHv = slideHv.scale(0.94);
+            slideHv = slideHv.scale(slideTicks < slideMax * 0.55 ? 0.992 : 0.91);   // holds its speed first, then brakes
             p.setSprinting(false);
             slideAir = p.onGround() ? 0 : slideAir + 1;
             double sp = Math.sqrt(slideHv.x * slideHv.x + slideHv.z * slideHv.z);
-            if (slideTicks > slideMax || sp < 0.08 || slideAir > 4 || p.isInWater()) endSlide();
+            if (slideTicks > slideMax || sp < 0.10 || slideAir > 4 || p.isInWater()) endSlide();
         }
 
         // dolphin dive physics: momentum from your running speed, no air control, goes flat at the top and lands prone
@@ -132,8 +131,9 @@ public class StanceController {
             dir = dir.lengthSqr() < 1.0E-4 ? Vec3.ZERO : dir.normalize();
         }
         slideWasRunning = p.isSprinting() || SprintController.shiftIntent() || (CodArmorLink.present() && CodArmorLink.tacSprinting());
-        double hs = Mth.clamp(sp * 2.0 + 0.06, 0.28, 1.0);   // walk = short, run = long, tactical sprint = longest
-        slideMax = (int) Mth.clamp(18 + sp * 70, 20, 46);
+        double fast = ClientConfig.SLIDE_SPEED.get();
+        double hs = Mth.clamp((sp * 2.4 + 0.12) * fast, 0.45, 1.3);   // walk = short, run = long, tactical sprint = longest
+        slideMax = (int) (Mth.clamp(16 + sp * 60, 18, 40) * ClientConfig.SLIDE_LENGTH.get());
         slideHv = dir.scale(hs);
         sliding = true;
         slideTicks = 0;
@@ -143,6 +143,30 @@ public class StanceController {
         CodArmorLink.stopTac(p);
         p.setSprinting(false);
         CodArmorLink.blockTacSprint();
+    }
+
+    /** the lying pose is kept by us alone: forced, and set again if ParCool / vanilla cleared it */
+    static void holdPose(LocalPlayer p) {
+        if (proneVirtual) {
+            p.setForcedPose(Pose.SWIMMING);
+            if (p.getPose() != Pose.SWIMMING) p.setPose(Pose.SWIMMING);
+            forced = true;
+        } else if (forced) {
+            p.setForcedPose(null);
+            forced = false;
+        }
+    }
+
+    @SubscribeEvent
+    public static void everyFrame(TickEvent.RenderTickEvent e) {
+        var p = Minecraft.getInstance().player;
+        if (p != null && e.phase == TickEvent.Phase.START && proneVirtual) holdPose(p);
+    }
+
+    @SubscribeEvent
+    public static void afterTick(TickEvent.ClientTickEvent e) {
+        var p = Minecraft.getInstance().player;
+        if (p != null && e.phase == TickEvent.Phase.END && proneVirtual) holdPose(p);
     }
 
     static void endSlide() {
