@@ -26,6 +26,7 @@ final class Layout {
 
     static final List<B> ALL = new ArrayList<>();
     static float sens = 1.0F, alpha = 0.6F;
+    static boolean enabled = true, autoHide = true, vanilla;   // vanilla = launcher controls instead of ours
 
     private static void b(String id, String label, double x, double y, double r) {
         ALL.add(new B(id, label, (float) x, (float) y, (float) r));
@@ -68,6 +69,7 @@ final class Layout {
         Map<String, float[]> m = new LinkedHashMap<>();
         for (B b : ALL) m.put(b.id, new float[]{b.x, b.y, b.r, b.hidden ? 1 : 0});
         m.put("_settings", new float[]{sens, alpha});
+        m.put("_flags", new float[]{enabled ? 1 : 0, autoHide ? 1 : 0, vanilla ? 1 : 0});
         try { Files.writeString(file(), new GsonBuilder().setPrettyPrinting().create().toJson(m)); } catch (Exception ignored) { }
     }
 
@@ -81,6 +83,8 @@ final class Layout {
             }
             float[] s = m.get("_settings");
             if (s != null) { sens = s[0]; alpha = s[1]; }
+            float[] f = m.get("_flags");
+            if (f != null && f.length == 3) { enabled = f[0] > 0; autoHide = f[1] > 0; vanilla = f[2] > 0; }
         } catch (Exception ignored) { }
     }
 

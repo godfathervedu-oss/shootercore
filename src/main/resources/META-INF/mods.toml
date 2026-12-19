@@ -4,7 +4,7 @@ license="All rights reserved"
 [[mods]]
 # the id Zalith Launcher looks for to switch its touch forwarding on
 modId="touchcontroller"
-version="1.0.1"
+version="1.1.0"
 displayName="Touch HUD"
 displayTest="IGNORE_ALL_VERSION"
 description='Standalone mobile shooter touch controls. Do not install together with TouchController.'

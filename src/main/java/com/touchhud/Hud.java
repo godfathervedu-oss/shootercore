@@ -26,16 +26,22 @@ import java.util.Map;
 
 @Mod.EventBusSubscriber(modid = "touchcontroller", value = Dist.CLIENT)
 public class Hud {
-    private static final class Finger { float x, y; Layout.B on; boolean look; }
+    private static final class Finger { float x, y; Layout.B on; boolean look, pending; long t; }
 
     private static final Map<Integer, Finger> FINGERS = new HashMap<>();
     private static boolean started, synthetic, sprintOn, scopeOn, lockOn, crouchOn;
     private static float joyX, joyY;
     private static int stanceTicks;
     private static long lastTouch;
+    private static boolean external;
+    private static int moves;
+    private static long moveWindow;
+    private static final java.util.Set<String> SYSTEM = java.util.Set.of("bag", "drop", "chat", "menu", "edit", "f4", "f5");
+
+    static boolean visible() { return Layout.enabled && !Layout.vanilla && !(Layout.autoHide && external); }
 
     /** the mouse is ignored only while the screen is being touched, so a real mouse works the rest of the time */
-    private static boolean touching() { return !FINGERS.isEmpty() || System.currentTimeMillis() - lastTouch < 600; }
+    private static boolean touching() { return visible() && (!FINGERS.isEmpty() || System.currentTimeMillis() - lastTouch < 600); }
     private static GLFWCursorPosCallback previousCursor;
     private static Method onPress;
     private static final Map<String, Boolean> HELD = new HashMap<>();
@@ -50,6 +56,11 @@ public class Hud {
         onPress = ObfuscationReflectionHelper.findMethod(MouseHandler.class, "m_91530_", long.class, int.class, int.class, int.class);
         // the launcher still moves a virtual mouse under our fingers: ignore it while playing
         previousCursor = GLFW.glfwSetCursorPosCallback(mc().getWindow().getWindow(), (w, x, y) -> {
+            if (mc().screen == null && !touching() && Layout.autoHide) {
+                long now = System.currentTimeMillis();
+                if (now - moveWindow > 400) { moveWindow = now; moves = 0; }
+                if (++moves >= 6) external = true;
+            }
             if ((mc().screen != null || !touching()) && previousCursor != null) previousCursor.invoke(w, x, y);
         });
     }
@@ -86,6 +97,13 @@ public class Hud {
         mapped(name, 0, want);
     }
 
+    /** the tactical sprint button acts like Shift in Shooter Core; without it the sprint key is pressed */
+    private static void coreSprint(boolean down) {
+        try {
+            Class.forName("com.shooterlab.core.client.SprintController").getMethod("touchPress", boolean.class).invoke(null, down);
+        } catch (Throwable t) { mapped("key.sprint", 0, down); }
+    }
+
     private static boolean running() {
         LocalPlayer p = mc().player;
         return p != null && p.isSprinting();
@@ -106,6 +124,7 @@ public class Hud {
             case "fire" -> mapped("key.attack", 0, down);
             case "adsfire" -> { if (!scopeOn) mapped("key.use", 0, down); mapped("key.attack", 0, down); }
             case "jump" -> mapped("key.jump", 0, down);
+            case "sprint" -> coreSprint(down);
             case "use" -> mapped("key.use", 0, down);
             case "reload" -> mapped("key.tacz.reload.desc", GLFW.GLFW_KEY_R, down);
             case "knife" -> mapped("key.tacz.melee.desc", GLFW.GLFW_KEY_V, down);
@@ -124,10 +143,9 @@ public class Hud {
 
     private static void tap(String id) {
         switch (id) {
-            case "sprint" -> { sprintOn = !sprintOn; lockOn = false; }
             case "lock" -> lockOn = !lockOn;
             case "scope" -> { scopeOn = !scopeOn; mapped("key.use", 0, scopeOn); }
-            case "edit" -> mc().setScreen(new EditScreen());
+            case "edit" -> mc().setScreen(new MenuScreen());
             case "slide" -> { if (!stance(2)) crouchOn = !crouchOn; }
             case "prone", "dive" -> {
                 if (id.equals("dive") && !running()) return;
@@ -154,6 +172,8 @@ public class Hud {
     private static final Proxy.Sink SINK = new Proxy.Sink() {
         public void add(int id, float x, float y) {
             lastTouch = System.currentTimeMillis();
+            external = false;
+            if (!Layout.enabled || Layout.vanilla) return;
             if (mc().player == null || mc().screen != null) return;
             Finger f = FINGERS.get(id);
             if (f == null) { down(id, x, y); return; }
@@ -165,6 +185,10 @@ public class Hud {
             if (f == null || f.on == null) return;
             f.on.fingers--;
             if (f.on.id.equals("joy")) joyX = joyY = 0;
+            if (f.pending && System.currentTimeMillis() - f.t < 500) {
+                int w = mc().getWindow().getGuiScaledWidth(), h = mc().getWindow().getGuiScaledHeight();
+                if (Math.hypot((f.x - f.on.x) * w, (f.y - f.on.y) * h) <= f.on.r * h) set(f.on, true);   // a real tap
+            }
         }
         public void clear() {
             for (Integer id : FINGERS.keySet().toArray(Integer[]::new)) remove(id);
@@ -191,7 +215,9 @@ public class Hud {
         f.look = f.on == null || f.on.id.equals("fire") || f.on.id.equals("adsfire") || f.on.id.equals("scope");
         if (f.on == null) return;
         f.on.fingers++;
+        f.t = System.currentTimeMillis();
         if (f.on.id.equals("joy")) move(f, x, y);
+        else if (SYSTEM.contains(f.on.id)) f.pending = true;
         else if (!f.on.down) set(f.on, true);
         else f.on.age = 0;
     }
@@ -202,7 +228,7 @@ public class Hud {
             joyX = (x - f.on.x) * w / (f.on.r * h);
             joyY = (y - f.on.y) * h / (f.on.r * h);
             if (joyY > 0.35F) sprintOn = lockOn = false;
-            if (joyY < -1.8F) sprintOn = true;                 // push far up = sprint lock
+            if (joyY < -1.8F) lockOn = true;                   // push far up = run lock
         } else if (f.look && mc().player != null) {
             double deg = 180.0 * Layout.sens * (scopeOn ? 0.55 : 1.0);
             mc().player.turn((x - f.x) * deg / 0.15, (y - f.y) * deg * h / w / 0.15);
@@ -221,7 +247,7 @@ public class Hud {
     @SubscribeEvent
     public static void tick(TickEvent.ClientTickEvent e) {
         if (e.phase != TickEvent.Phase.START || !Proxy.connected()) return;
-        if (mc().player == null || mc().screen != null) { releaseAll(); return; }
+        if (mc().player == null || mc().screen != null || !visible()) { releaseAll(); coreSprint(false); return; }
         for (Layout.B b : Layout.ALL)
             if (b.down && ++b.age >= 2 && b.fingers <= 0) set(b, false);
         if (stanceTicks > 0 && --stanceTicks == 0) mapped("key.shootercore.stance", 0, false);
@@ -229,13 +255,14 @@ public class Hud {
         keep("key.back", joyY > 0.35F);
         keep("key.left", joyX < -0.35F);
         keep("key.right", joyX > 0.35F);
-        keep("key.sprint", sprintOn);
-        keep("key.sneak", crouchOn);
+                keep("key.sneak", crouchOn);
     }
 
     @SubscribeEvent
     public static void realMouse(InputEvent.MouseButton.Pre e) {
-        if (Proxy.connected() && !synthetic && touching() && mc().screen == null && mc().player != null) e.setCanceled(true);
+        if (synthetic || mc().screen != null || mc().player == null) return;
+        if (!touching()) { if (Layout.autoHide && Proxy.connected()) external = true; return; }   // a real mouse
+        e.setCanceled(true);
     }
 
     static void circle(GuiGraphics g, int cx, int cy, int r, int color) {
@@ -268,7 +295,8 @@ public class Hud {
 
     @SubscribeEvent
     public static void render(RenderGuiEvent.Post e) {
-        if (mc().player == null || mc().screen != null || mc().options.hideGui) return;
+        if (mc().player == null || mc().screen != null || mc().options.hideGui || !Layout.enabled || Layout.vanilla) return;
+        if (Layout.autoHide && external) return;
         GuiGraphics g = e.getGuiGraphics();
         int w = g.guiWidth(), h = g.guiHeight();
         if (!Proxy.connected()) {
@@ -286,7 +314,22 @@ public class Hud {
     @SubscribeEvent
     public static void pauseMenu(ScreenEvent.Init.Post e) {
         if (e.getScreen() instanceof PauseScreen)
-            e.addListener(Button.builder(Component.literal("Touch HUD layout"), b -> mc().setScreen(new EditScreen()))
+            e.addListener(Button.builder(Component.literal("Touch HUD"), b -> mc().setScreen(new MenuScreen()))
                     .bounds(4, 4, 110, 20).build());
+    }
+
+    /** a real keyboard key hides the touch HUD (until the screen is touched again) */
+    @SubscribeEvent
+    public static void key(InputEvent.Key e) {
+        if (!synthetic && e.getAction() == 1 && mc().screen == null && Layout.autoHide && Proxy.connected() && !touching()) external = true;
+    }
+
+    /** inventories get a close button, so they never need a keyboard */
+    @SubscribeEvent
+    public static void container(ScreenEvent.Init.Post e) {
+        if (e.getScreen() instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?>)
+            e.addListener(Button.builder(Component.literal("X Close"), b -> {
+                if (mc().player != null) mc().player.closeContainer();
+            }).bounds(e.getScreen().width - 64, 4, 60, 20).build());
     }
 }
