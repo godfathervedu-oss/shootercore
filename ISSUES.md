@@ -28,3 +28,8 @@ Status: OPEN, FIXED-UNTESTED (built, not confirmed by player), CONFIRMED.
 | 22 | 12-18 | v24 | Slide / prone / dive jitter, also in FPS and for other players | unknown. Hypotheses: forced pose vs server pose (others see standing), ParCool crawl + EPM clips, camera mixins (see LAG_SUSPECTS.md). Need /scdebug recording | OPEN |
 | 23 | 12-18 | v25 | (superseded by 24) Pose may differ from Double Time's (its spring rig is not ported, only a light sway) | tune `highReady*` in config | OPEN |
 | 24 | 12-18 | v25 | FPS tac sprint pose throws the gun/arms across the screen (all guns) | rotated around camera with Double Time values. v26 pivot at the gun, small angles | FIXED-UNTESTED |
+| 25 | 12-19 | v26 | FPS hand pose not the original (rotated by hand) | v27: Double Time rig ported 1:1 | FIXED-UNTESTED |
+| 26 | 12-19 | v26 | After slide/dive/jump-cancel run state lost | v27 plain run restored | FIXED-UNTESTED |
+| 27 | 12-19 | v26 | Attachments applied by themselves | TaCZ Rooms auto reapply gated, `/recommended` + Z button | FIXED-UNTESTED |
+| 28 | 12-19 | v26 | Inventory opening randomly with touch | system buttons now fire on finger-up only; cause not reproduced (could also be the launcher's own E button) | OPEN (watch) |
+| 29 | 12-19 | v27 | FPS culprit mods unknown | `/scperf auto` collects evidence; send `logs/scperf.txt` | OPEN |
