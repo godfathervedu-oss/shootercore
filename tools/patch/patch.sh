@@ -22,7 +22,7 @@ LH=com/tacz/guns/client/model/functional/LeftHandRender.class
 TK=com/tacz/guns/client/event/TickAnimationEvent.class
 mkdir -p "$W/tz"
 (cd "$W/tz" && unzip -q -o "$TZ" $LH $TK)
-javac --release 17 -d "$W/tz" "$HERE/TaczHook.java"
+javac --release 17 -d "$W/tz" "$HERE/Hook.java"
 java $X -cp "$W/tool" Patch "$W/epm/$H" "$W/pc/$F" "$W/cod/$MA" "$W/cod/$MC" "$W/epm/$AP" "$W/tz/$LH" "$W/tz/$TK"
 # parachute pose: arms up and OUT (the original hang_down pose pulls them inward)
 HD=assets/epicparcool/animmodels/animations/biped/hang_down.json
