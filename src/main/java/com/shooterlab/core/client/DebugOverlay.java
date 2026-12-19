@@ -51,10 +51,23 @@ public class DebugOverlay {
     @SubscribeEvent
     public static void command(RegisterClientCommandsEvent e) {
         e.getDispatcher().register(Commands.literal("scdebug").executes(c -> { on = !on; return 1; }));
+        e.getDispatcher().register(Commands.literal("scperf")
+                .executes(c -> { Perf.start(false); return 1; })
+                .then(Commands.literal("auto").executes(c -> { Perf.start(true); return 1; }))
+                .then(Commands.literal("stop").executes(c -> { Perf.stop(); return 1; })));
         e.getDispatcher().register(Commands.literal("scfx").executes(c -> {
             Minecraft.getInstance().tell(() -> Minecraft.getInstance().setScreen(new EffectsScreen()));
             return 1;
         }));
+    }
+
+    @SubscribeEvent
+    public static void refit(ScreenEvent.Init.Post e) {
+        if (e.getScreen().getClass().getName().equals("com.tacz.guns.client.gui.GunRefitScreen"))
+            e.addListener(Button.builder(Component.literal("Recommended"), b -> {
+                var p = Minecraft.getInstance().player;
+                if (p != null) p.connection.sendCommand("recommended");
+            }).bounds(e.getScreen().width / 2 - 45, 4, 90, 20).build());
     }
 
     @SubscribeEvent

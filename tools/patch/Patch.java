@@ -52,6 +52,19 @@ public class Patch implements Opcodes {
                 }
             return hit;
         }, 1);
+        if (a.length > 4) edit(a[4], m -> {                                    // TaCZ Rooms: no automatic attachments
+            if (!m.name.equals("apply") && !m.name.equals("applyNow") && !m.name.equals("applyPresetTo")) return false;
+            boolean isVoid = m.desc.endsWith(")V");
+            LabelNode go = new LabelNode();
+            InsnList l = new InsnList();
+            l.add(new MethodInsnNode(INVOKESTATIC, "com/taczrooms/server/AttachGate", "allowed", "()Z", false));
+            l.add(new JumpInsnNode(IFNE, go));
+            if (isVoid) l.add(new InsnNode(RETURN)); else { l.add(new InsnNode(ICONST_0)); l.add(new InsnNode(IRETURN)); }
+            l.add(go);
+            l.add(new FrameNode(F_SAME, 0, null, 0, null));
+            m.instructions.insert(l);
+            return true;
+        }, 3);
         edit(a[1], m -> {                                                      // fast run can never start or continue
             if (!m.name.equals("canStart") && !m.name.equals("canContinue")) return false;
             if (!m.desc.endsWith(")Z") || (m.access & ACC_BRIDGE) != 0) return false;

@@ -38,6 +38,10 @@ public class SprintController {
     }
 
     private static int resumeTicks;
+    private static boolean touchDown;
+
+    /** Touch HUD: the tactical sprint button, same as holding / tapping Shift */
+    public static void touchPress(boolean down) { touchDown = down; }
 
     private static boolean physicalDown(Minecraft mc, KeyMapping km) {
         InputConstants.Key key = km.getKey();
@@ -54,7 +58,7 @@ public class SprintController {
         LocalPlayer p = mc.player;
         if (p == null || mc.screen != null) { prev = false; intent = false; return; }
         KeyMapping sprintKey = mc.options.keySprint;
-        boolean physical = physicalDown(mc, sprintKey);
+        boolean physical = physicalDown(mc, sprintKey) || touchDown;
         sprintKey.setDown(false);                                   // Shift never starts a plain sprint, only the tactical one
         if (StanceController.sliding) { prev = physical; return; }  // a slide freezes the state, it is restored afterwards
 

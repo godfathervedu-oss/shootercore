@@ -27,6 +27,7 @@ public class StanceController {
     private static boolean forced;
     static boolean prevDown, holdFired, runningAtPress, crouch, proneVirtual, proneFromDive, diving, sliding;
     static boolean slideWasRunning, runBefore;
+    static int slideMax = 36;
 
     /** the stance (slide / dive / prone) ends: go back to the run you were in, or keep walking */
     static void leaveStance() {
@@ -82,7 +83,7 @@ public class StanceController {
             p.setSprinting(false);
             slideAir = p.onGround() ? 0 : slideAir + 1;
             double sp = Math.sqrt(slideHv.x * slideHv.x + slideHv.z * slideHv.z);
-            if (slideTicks > 36 || sp < 0.08 || slideAir > 4 || p.isInWater()) endSlide();
+            if (slideTicks > slideMax || sp < 0.08 || slideAir > 4 || p.isInWater()) endSlide();
         }
 
         // dolphin dive physics: momentum from your running speed, no air control, goes flat at the top and lands prone
@@ -131,7 +132,8 @@ public class StanceController {
             dir = dir.lengthSqr() < 1.0E-4 ? Vec3.ZERO : dir.normalize();
         }
         slideWasRunning = p.isSprinting() || SprintController.shiftIntent() || (CodArmorLink.present() && CodArmorLink.tacSprinting());
-        double hs = Mth.clamp(sp * 1.75 + 0.15, 0.52, 0.88);
+        double hs = Mth.clamp(sp * 2.0 + 0.06, 0.28, 1.0);   // walk = short, run = long, tactical sprint = longest
+        slideMax = (int) Mth.clamp(18 + sp * 70, 20, 46);
         slideHv = dir.scale(hs);
         sliding = true;
         slideTicks = 0;
