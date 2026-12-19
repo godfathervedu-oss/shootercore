@@ -36,3 +36,6 @@ Status: OPEN, FIXED-UNTESTED (built, not confirmed by player), CONFIRMED.
 | 30 | 12-19 | v27 | Hands not free, gun clipped / far forward, looked like a sped up run | TaCZ run anim and TaCZ left hand were not handled (see v28). Patched | FIXED-UNTESTED |
 | 31 | 12-19 | v27 | Touch: inventory still opens by itself; UI not good | not fixed in v28 (player asked to finish movement first) | OPEN |
 | 32 | 12-19 | v28 | TaCZ failed to load (MixinTransformerError) | v28 TaCZ patch conflicted with tacz-tweaks / taczadditions mixins. Reverted to original TaCZ jar. Hands/left-hand fix needs a non-conflicting method | OPEN |
+| 33 | 12-19 | v28 | Slide/prone camera "drops" repeatedly, first and third person | pose flapping (ParCool vs forced pose). v29 pose owner each frame | FIXED-UNTESTED |
+| 34 | 12-19 | v28 | Slide too slow and brakes at once | v29 faster, holds speed 55% then brakes, tunable | FIXED-UNTESTED |
+| 35 | 12-19 | v28 | Tac sprint hands unchanged (TaCZ run pose + left hand) | v29 optional Mixins in Shooter Core | FIXED-UNTESTED |
