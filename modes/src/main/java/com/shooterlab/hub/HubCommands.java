@@ -26,6 +26,20 @@ public class HubCommands {
                             com.shooterlab.hub.border.MapBorder.setEnabled(c.getSource().getServer(), false);
                             return say(c, "border off");
                         })))
+                .then(Commands.literal("mapreset")
+                        .then(Commands.literal("now").executes(c -> {
+                            com.shooterlab.hub.match.MapReset.begin(c.getSource().getServer());
+                            return say(c, "map reset started");
+                        }))
+                        .then(Commands.literal("arm").executes(c -> {
+                            com.shooterlab.hub.match.MapReset.arm();
+                            return say(c, "recording block changes");
+                        }))
+                        .then(Commands.literal("disarm").executes(c -> {
+                            com.shooterlab.hub.match.MapReset.disarm();
+                            return say(c, "recording stopped");
+                        }))
+                        .then(Commands.literal("status").executes(c -> say(c, com.shooterlab.hub.match.MapReset.status()))))
                 .then(Commands.literal("zone")
                         .then(Commands.literal("start")
                                 .executes(c -> {

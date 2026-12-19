@@ -2,19 +2,21 @@ plugins {
     id 'java'
     id 'net.minecraftforge.gradle' version '[6.0,6.2)'
 }
-version = '0.4.0'
+version = '0.5.0'
 group = 'com.shooterlab.hub'
 base { archivesName = 'shooterhub' }
 java.toolchain.languageVersion = JavaLanguageVersion.of(17)
 minecraft {
     mappings channel: 'official', version: '1.20.1'
 }
-repositories { }
+repositories {
+    maven { url = 'https://repo.spongepowered.org/repository/maven-public/' } }
 dependencies {
     minecraft 'net.minecraftforge:forge:1.20.1-47.3.0'
+    compileOnly 'org.spongepowered:mixin:0.8.5'
 }
 tasks.named('jar', Jar).configure {
-    manifest.attributes(['Specification-Title': 'shooterhub', 'Implementation-Version': project.version])
+    manifest.attributes(['Specification-Title': 'shooterhub', 'Implementation-Version': project.version, 'MixinConfigs': 'shooterhub.mixins.json'])
     finalizedBy 'reobfJar'
 }
 tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }

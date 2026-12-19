@@ -1,0 +1,8 @@
+{
+  "required": false,
+  "minVersion": "0.8.5",
+  "package": "com.shooterlab.hub.mixin",
+  "compatibilityLevel": "JAVA_17",
+  "mixins": ["LevelChunkMixin"],
+  "injectors": { "defaultRequire": 0 }
+}
