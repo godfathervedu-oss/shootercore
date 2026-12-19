@@ -1,0 +1,20 @@
+modLoader="javafml"
+loaderVersion="[47,)"
+license="All rights reserved"
+[[mods]]
+modId="shooterhub"
+version="0.1.0"
+displayName="Shooter Hub"
+description='Title screen hub, multiplayer front end, friends, lobby and game mode glue for the Shooter pack.'
+[[dependencies.shooterhub]]
+modId="forge"
+mandatory=true
+versionRange="[47,)"
+ordering="NONE"
+side="BOTH"
+[[dependencies.shooterhub]]
+modId="minecraft"
+mandatory=true
+versionRange="[1.20.1,1.21)"
+ordering="NONE"
+side="BOTH"
