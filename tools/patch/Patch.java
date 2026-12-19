@@ -65,6 +65,30 @@ public class Patch implements Opcodes {
             m.instructions.insert(l);
             return true;
         }, 3);
+        if (a.length > 6) {
+            edit(a[5], m -> {                                                  // TaCZ LeftHandRender.render: freed left hand
+                if (!m.name.equals("render") || !m.desc.endsWith(")V")) return false;
+                LabelNode go = new LabelNode();
+                InsnList l = new InsnList();
+                l.add(new MethodInsnNode(INVOKESTATIC, "com/tacz/guns/client/shooterhook/Hook", "leftHandFree", "()Z", false));
+                l.add(new JumpInsnNode(IFEQ, go));
+                l.add(new InsnNode(RETURN));
+                l.add(go);
+                l.add(new FrameNode(F_SAME, 0, null, 0, null));
+                m.instructions.insert(l);
+                return true;
+            }, 1);
+            edit(a[6], m -> {                                                  // TaCZ run animation: not "sprinting" in a tactical sprint
+                if (!m.name.equals("lambda$tickAnimation$0")) return false;
+                boolean hit = false;
+                for (AbstractInsnNode n : m.instructions.toArray())
+                    if (n instanceof MethodInsnNode mi && mi.getOpcode() == INVOKEVIRTUAL && mi.name.equals("m_20142_")) {
+                        m.instructions.set(n, new MethodInsnNode(INVOKESTATIC, "com/tacz/guns/client/shooterhook/Hook", "sprinting", "(Ljava/lang/Object;)Z", false));
+                        hit = true;
+                    }
+                return hit;
+            }, 1);
+        }
         edit(a[1], m -> {                                                      // fast run can never start or continue
             if (!m.name.equals("canStart") && !m.name.equals("canContinue")) return false;
             if (!m.desc.endsWith(")Z") || (m.access & ACC_BRIDGE) != 0) return false;

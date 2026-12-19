@@ -104,7 +104,17 @@ public class TacSprint {
     }
 
     static boolean freeingOffHand(LocalPlayer p) {
-        return blend >= 0.35F && heaviness < 0.5F && ClientConfig.HR_ON.get() && gunInHand(p);
+        return p != null && blend >= 0.35F && !heavyGun(p.getMainHandItem()) && ClientConfig.HR_ON.get() && gunInHand(p);
+    }
+
+    /** called from the patched TaCZ: the gun's own left hand is not drawn while the support arm is free */
+    static boolean leftHandFree() { return freeingOffHand(Minecraft.getInstance().player); }
+
+    /** called from the patched TaCZ run animation: during the tactical sprint TaCZ must not play its sprint pose */
+    static boolean taczSprinting(Object player) {
+        LocalPlayer p = (LocalPlayer) player;
+        if (active && ClientConfig.HR_ON.get() && gunInHand(p)) return false;
+        return p.isSprinting();
     }
 
     @SubscribeEvent(priority = EventPriority.HIGH)
