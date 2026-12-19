@@ -35,3 +35,4 @@ cp "$SRC/SHOOTER_UNIFIED.jar" "$SRC/ParCool-1.20.1-3.4.3.3.jar" "$SRC/CodArmor-1
 (cd "$W/pc" && zip -q -r "$OUT/ParCool-1.20.1-3.4.3.3.jar" com)
 (cd "$W/cod" && zip -q -r "$OUT/CodArmor-1.1-fix.jar" com)
 (cd "$W/tz" && zip -q -r "$OUT/$(basename $TZ)" com)
+[ "$PATCH_TACZ" = 1 ] || cp "$TZ" "$OUT/"   # the TaCZ patch crashed TaCZ (mixin conflict), off unless PATCH_TACZ=1

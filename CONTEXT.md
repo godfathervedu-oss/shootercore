@@ -94,3 +94,7 @@ Double Time also patched TaCZ (its `doubletime.tacz.mixins.json`). v25-v27 porte
 - `TickAnimationEvent.lambda$tickAnimation$0`: `LocalPlayer.isSprinting()` -> `Hook.sprinting()` -> `TacSprint.taczSprinting` (false during a tactical sprint with a gun and handPose on: TaCZ plays its walk animation, not its run).
 - `LeftHandRender.render`: skipped while `TacSprint.leftHandFree()` (the support arm is drawn separately by `freeArm`).
 Patched jars to ship together: shootercore, SHOOTER_UNIFIED, ParCool, CodArmor, **tacz-1.20.1-1.1.8-hotfix**. Run `tools/patch/patch.sh <dir with the ORIGINAL jars> <out>`.
+
+## v28 crash and fix (19 Dec 2026)
+The TaCZ patch of v28 made TaCZ fail with `MixinTransformerError`. Cause: other mods mix into the same TaCZ spots: `tacz-tweaks` `TickAnimationEventMixin` (shoot_while_sprinting, targets `lambda$tickAnimation$0`) and `taczadditions` `LeftHandReachMixin` (`LeftHandRender`). My patch removed/changed instructions they target. **The shipped TaCZ jar is the ORIGINAL again** (`patch.sh` copies it back unless `PATCH_TACZ=1`).
+Next try (do not remove instructions other mixins target): wrap `TickAnimationEvent.tickAnimation` at HEAD/every RETURN to `setSprinting(false)` / restore, and cancel the left hand without patching `LeftHandRender` (e.g. a Mixin-free approach or by checking taczadditions' `LeftHandReachMixin`). Always test-load in game before shipping a patched TaCZ.
