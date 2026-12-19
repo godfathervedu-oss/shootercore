@@ -25,7 +25,7 @@ public class HubScreen extends Screen {
         Minecraft mc = Minecraft.getInstance();
         int bw = Math.min(230, width / 2 - 10);
         int bh = 24, gap = 5;
-        int total = 6 * (bh + gap);
+        int total = 7 * (bh + gap);
         int x = width - bw - Math.max(14, width / 20);
         int y = Math.max(56, (height - total) / 2 + 16);
         addRenderableWidget(new FlatButton(x, y, bw, bh, Component.literal("MULTIPLAYER"), ">",
@@ -33,6 +33,9 @@ public class HubScreen extends Screen {
         y += bh + gap;
         addRenderableWidget(new FlatButton(x, y, bw, bh, Component.literal("TRAINING RANGE"), TrainingRange.findSave() == null ? "NO MAP" : ">",
                 b -> TrainingRange.launch(this)));
+        y += bh + gap;
+        addRenderableWidget(new FlatButton(x, y, bw, bh, Component.literal("OPERATOR SKIN"), ">",
+                b -> mc.setScreen(new SkinSelectorScreen(this))));
         y += bh + gap;
         FlatButton loadout = new FlatButton(x, y, bw, bh, Component.literal("LOADOUT / GUNSMITH"), "SOON", b -> {});
         loadout.active = false;
@@ -74,7 +77,7 @@ public class HubScreen extends Screen {
         float scale = Math.max(3f, Math.min(6f, (height - 120) / 32f));
         int cx = leftW / 2;
         int top = Math.max(60, (int) ((height - 32 * scale) / 2) + 6);
-        SkinCard.render(g, cx, top, scale, time + pt);
+        SkinCard.renderEquipped(g, cx, top, scale, time + pt);
         String name = Minecraft.getInstance().getUser().getName();
         g.drawCenteredString(font, name, cx, (int) (top + 32 * scale + 8), Theme.TEXT);
         g.drawString(font, "v" + ShooterHub.VERSION + " (modes branch)", 6, height - 12, Theme.TEXT_DIM, false);

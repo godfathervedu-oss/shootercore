@@ -1,0 +1,190 @@
+{
+ "skins": [
+  {
+   "id": "soap",
+   "name": "Soap MacTavish",
+   "category": "CALL OF DUTY",
+   "slim": false
+  },
+  {
+   "id": "ghost_mw2",
+   "name": "Ghost (MW2)",
+   "category": "CALL OF DUTY",
+   "slim": false
+  },
+  {
+   "id": "ghost_mw2_camo",
+   "name": "Ghost (MW2 Digital Camo)",
+   "category": "CALL OF DUTY",
+   "slim": false
+  },
+  {
+   "id": "ghost_riley_gold",
+   "name": "Simon Ghost Riley (Gold Skull)",
+   "category": "CALL OF DUTY",
+   "slim": false
+  },
+  {
+   "id": "ada_wong",
+   "name": "Ada Wong",
+   "category": "RESIDENT EVIL",
+   "slim": true
+  },
+  {
+   "id": "wesker_re4",
+   "name": "Albert Wesker (RE4)",
+   "category": "RESIDENT EVIL",
+   "slim": false
+  },
+  {
+   "id": "wesker_re5",
+   "name": "Albert Wesker (RE5)",
+   "category": "RESIDENT EVIL",
+   "slim": true
+  },
+  {
+   "id": "claire_re2",
+   "name": "Claire Redfield (RE2)",
+   "category": "RESIDENT EVIL",
+   "slim": true
+  },
+  {
+   "id": "chris_re1",
+   "name": "Chris Redfield (RE1)",
+   "category": "RESIDENT EVIL",
+   "slim": true
+  },
+  {
+   "id": "hunk_re2",
+   "name": "HUNK (RE2)",
+   "category": "RESIDENT EVIL",
+   "slim": false
+  },
+  {
+   "id": "hunk_umbrella",
+   "name": "HUNK (Umbrella)",
+   "category": "RESIDENT EVIL",
+   "slim": false
+  },
+  {
+   "id": "jill_valentine",
+   "name": "Jill Valentine (RE3)",
+   "category": "RESIDENT EVIL",
+   "slim": true
+  },
+  {
+   "id": "jill_sandwich",
+   "name": "Jill Valentine (Sandwich)",
+   "category": "RESIDENT EVIL",
+   "slim": true
+  },
+  {
+   "id": "leon_re4",
+   "name": "Leon Kennedy (RE4)",
+   "category": "RESIDENT EVIL",
+   "slim": false
+  },
+  {
+   "id": "leon_re4_jacket",
+   "name": "Leon Kennedy (RE4 Jacket)",
+   "category": "RESIDENT EVIL",
+   "slim": false
+  },
+  {
+   "id": "leon_re9",
+   "name": "Leon S. Kennedy (RE9)",
+   "category": "RESIDENT EVIL",
+   "slim": true
+  },
+  {
+   "id": "zeno_re9",
+   "name": "Zeno (RE9)",
+   "category": "RESIDENT EVIL",
+   "slim": true
+  },
+  {
+   "id": "czech_army",
+   "name": "Czech Army Soldier",
+   "category": "OPERATORS",
+   "slim": false
+  },
+  {
+   "id": "blobie_military",
+   "name": "Blobie Military",
+   "category": "OPERATORS",
+   "slim": false
+  },
+  {
+   "id": "night_operator",
+   "name": "Night Operator",
+   "category": "OPERATORS",
+   "slim": false
+  },
+  {
+   "id": "black_ops_recon",
+   "name": "Black Ops Recon",
+   "category": "OPERATORS",
+   "slim": true
+  },
+  {
+   "id": "arctic_recon",
+   "name": "Arctic Recon",
+   "category": "OPERATORS",
+   "slim": true
+  },
+  {
+   "id": "woodland_operator",
+   "name": "Woodland Operator",
+   "category": "OPERATORS",
+   "slim": false
+  },
+  {
+   "id": "army_officer",
+   "name": "Army Officer",
+   "category": "OPERATORS",
+   "slim": true
+  },
+  {
+   "id": "desert_marksman",
+   "name": "Desert Marksman",
+   "category": "OPERATORS",
+   "slim": false
+  },
+  {
+   "id": "shadow_officer",
+   "name": "Shadow Officer",
+   "category": "OPERATORS",
+   "slim": true
+  },
+  {
+   "id": "woodland_sniper",
+   "name": "Woodland Sniper",
+   "category": "OPERATORS",
+   "slim": false
+  },
+  {
+   "id": "hazmat_white",
+   "name": "Hazmat White",
+   "category": "OPERATORS",
+   "slim": false
+  },
+  {
+   "id": "urban_operative",
+   "name": "Urban Operative",
+   "category": "OPERATORS",
+   "slim": false
+  },
+  {
+   "id": "black_ops_breacher",
+   "name": "Black Ops Breacher",
+   "category": "OPERATORS",
+   "slim": false
+  },
+  {
+   "id": "phantom",
+   "name": "Phantom",
+   "category": "OPERATORS",
+   "slim": true
+  }
+ ]
+}
