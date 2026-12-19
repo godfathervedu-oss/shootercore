@@ -88,3 +88,9 @@ v25 pose rotated the gun 105 deg around the camera, so guns swung across the scr
 - **FPS test**: `/scperf` (12 s, held item) or `/scperf auto` (every hotbar item, 10 s) samples the render thread and ranks mods; report in `logs/scperf.txt`, SUSPECTS = mods that cost more on slow items than fast ones. Run `auto` with a fast item (revolver) and slow TaCZ guns in the hotbar.
 - **Touch HUD 1.1.0** (branch `touchhud`): menu (ON/OFF, Touch HUD vs Launcher controls, auto-hide on keyboard/mouse, edit/reset), HUD reappears on touch, system buttons (bag, drop, chat, menu, F4, F5, edit) fire on finger-up inside the button only, TAC button calls `SprintController.touchPress`, inventories get an "X Close" button. Menu: pause menu "Touch HUD" button or the EDIT button.
 - Deliverable `SHOOTER_v27.zip` includes `touchhud-1.1.0.jar`.
+
+## v28 (19 Dec 2026) - the missing half of the first person tactical sprint
+Double Time also patched TaCZ (its `doubletime.tacz.mixins.json`). v25-v27 ported only the pose, so TaCZ's own run animation stacked under it and the gun's left hand stayed on the gun. Now ported as bytecode patches in `tools/patch` (TaCZ jar):
+- `TickAnimationEvent.lambda$tickAnimation$0`: `LocalPlayer.isSprinting()` -> `Hook.sprinting()` -> `TacSprint.taczSprinting` (false during a tactical sprint with a gun and handPose on: TaCZ plays its walk animation, not its run).
+- `LeftHandRender.render`: skipped while `TacSprint.leftHandFree()` (the support arm is drawn separately by `freeArm`).
+Patched jars to ship together: shootercore, SHOOTER_UNIFIED, ParCool, CodArmor, **tacz-1.20.1-1.1.8-hotfix**. Run `tools/patch/patch.sh <dir with the ORIGINAL jars> <out>`.

@@ -33,3 +33,5 @@ Status: OPEN, FIXED-UNTESTED (built, not confirmed by player), CONFIRMED.
 | 27 | 12-19 | v26 | Attachments applied by themselves | TaCZ Rooms auto reapply gated, `/recommended` + Z button | FIXED-UNTESTED |
 | 28 | 12-19 | v26 | Inventory opening randomly with touch | system buttons now fire on finger-up only; cause not reproduced (could also be the launcher's own E button) | OPEN (watch) |
 | 29 | 12-19 | v27 | FPS culprit mods unknown | `/scperf auto` collects evidence; send `logs/scperf.txt` | OPEN |
+| 30 | 12-19 | v27 | Hands not free, gun clipped / far forward, looked like a sped up run | TaCZ run anim and TaCZ left hand were not handled (see v28). Patched | FIXED-UNTESTED |
+| 31 | 12-19 | v27 | Touch: inventory still opens by itself; UI not good | not fixed in v28 (player asked to finish movement first) | OPEN |
