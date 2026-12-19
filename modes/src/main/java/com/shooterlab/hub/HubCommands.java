@@ -16,8 +16,24 @@ public class HubCommands {
     @SubscribeEvent
     public static void register(RegisterCommandsEvent e) {
         e.getDispatcher().register(Commands.literal("hub").requires(s -> s.hasPermission(2))
+                .then(Commands.literal("border")
+                        .then(Commands.literal("info").executes(c -> say(c, com.shooterlab.hub.border.MapBorder.info())))
+                        .then(Commands.literal("on").executes(c -> {
+                            com.shooterlab.hub.border.MapBorder.setEnabled(c.getSource().getServer(), true);
+                            return say(c, com.shooterlab.hub.border.MapBorder.info());
+                        }))
+                        .then(Commands.literal("off").executes(c -> {
+                            com.shooterlab.hub.border.MapBorder.setEnabled(c.getSource().getServer(), false);
+                            return say(c, "border off");
+                        })))
                 .then(Commands.literal("zone")
                         .then(Commands.literal("start")
+                                .executes(c -> {
+                                    if (!com.shooterlab.hub.border.MapBorder.active()) return say(c, "no shooter_map.json here: use /hub zone start <radius>");
+                                    ZoneManager.start(c.getSource().getLevel(), com.shooterlab.hub.border.MapBorder.centerX(),
+                                            com.shooterlab.hub.border.MapBorder.centerZ(), com.shooterlab.hub.border.MapBorder.radius());
+                                    return say(c, "zone started over the whole map");
+                                })
                                 .then(Commands.argument("radius", DoubleArgumentType.doubleArg(20))
                                         .executes(c -> start(c, c.getSource().getPosition().x, c.getSource().getPosition().z))
                                         .then(Commands.argument("x", DoubleArgumentType.doubleArg())

@@ -35,6 +35,8 @@ public final class SkinNet {
         CHANNEL.registerMessage(id++, SkinSync.class, SkinSync::encode, SkinSync::decode, SkinSync::handle, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
         CHANNEL.registerMessage(id++, com.shooterlab.hub.zone.ZoneSync.class, com.shooterlab.hub.zone.ZoneSync::encode,
                 com.shooterlab.hub.zone.ZoneSync::decode, com.shooterlab.hub.zone.ZoneSync::handle, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+        CHANNEL.registerMessage(id++, com.shooterlab.hub.border.BorderSync.class, com.shooterlab.hub.border.BorderSync::encode,
+                com.shooterlab.hub.border.BorderSync::decode, com.shooterlab.hub.border.BorderSync::handle, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
     }
 
     /** client to server: "I wear this skin" (empty string = account skin) */

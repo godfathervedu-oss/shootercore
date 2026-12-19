@@ -7,6 +7,7 @@ import net.minecraft.client.gui.screens.OptionsScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.gui.screens.worldselection.SelectWorldScreen;
+import com.shooterlab.hub.maps.MapSelectScreen;
 import net.minecraft.network.chat.Component;
 
 /** The Shooter Pack hub: dark cinematic panorama, character card on the left, flat buttons on the right. */
@@ -24,12 +25,16 @@ public class HubScreen extends Screen {
     protected void init() {
         Minecraft mc = Minecraft.getInstance();
         int bw = Math.min(230, width / 2 - 10);
-        int bh = 24, gap = 5;
-        int total = 7 * (bh + gap);
+        int n = 8, gap = 4;
+        int bh = Math.max(16, Math.min(24, (height - 80) / n - gap));
+        int total = n * (bh + gap);
         int x = width - bw - Math.max(14, width / 20);
         int y = Math.max(56, (height - total) / 2 + 16);
         addRenderableWidget(new FlatButton(x, y, bw, bh, Component.literal("MULTIPLAYER"), ">",
                 b -> mc.setScreen(new MultiplayerHubScreen(this))));
+        y += bh + gap;
+        addRenderableWidget(new FlatButton(x, y, bw, bh, Component.literal("PLAY MAPS"), ">",
+                b -> mc.setScreen(new MapSelectScreen(this))));
         y += bh + gap;
         addRenderableWidget(new FlatButton(x, y, bw, bh, Component.literal("TRAINING RANGE"), TrainingRange.findSave() == null ? "NO MAP" : ">",
                 b -> TrainingRange.launch(this)));
