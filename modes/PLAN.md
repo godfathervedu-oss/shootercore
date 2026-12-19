@@ -6,8 +6,8 @@ Principle: reuse what the pack already has (CodModes, CodArmor, taczcsbot, mwloa
 - [x] branch `modes`, docs, CI workflow `modes.yml` -> release `build-modes`
 
 ## P1 Hub UI (client only, light)
-- [~] Title screen button "SHOOTER PACK" -> `HubScreen` (flat FPS-style buttons, darkened panorama, player skin card, no vanilla button look)
-- [~] Training Range launcher: opens a save whose name contains "training" or "range" (player supplies the map), else a clear message
+- [x] (compiles, untested in game) Title screen button "SHOOTER PACK" -> `HubScreen` (flat FPS-style buttons, darkened panorama, player skin card, no vanilla button look)
+- [x] (compiles, untested in game) Training Range launcher: opens a save whose name contains "training" or "range" (player supplies the map), else a clear message
 - [ ] Multiplayer hub screen (Quick Play, Private Match, Friends, Server list, Host)
 - [ ] Loadout button -> mwloadout / CodModes loadout screens (they only open in a world: open the range or lobby first)
 - [ ] Settings button -> Shooter Settings
