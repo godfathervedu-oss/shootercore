@@ -2,7 +2,7 @@ package com.shooterlab.hub;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.client.gui.components.PanoramaRenderer;
+import net.minecraft.client.renderer.PanoramaRenderer;
 import net.minecraft.client.gui.screens.OptionsScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.TitleScreen;

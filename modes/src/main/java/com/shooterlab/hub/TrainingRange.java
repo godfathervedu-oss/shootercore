@@ -45,6 +45,6 @@ public final class TrainingRange {
             return;
         }
         ShooterHub.LOGGER.info("opening training range save {}", save);
-        mc.createWorldOpenFlows().openWorld(save, () -> mc.setScreen(from));
+        mc.createWorldOpenFlows().loadLevel(from, save);
     }
 }
