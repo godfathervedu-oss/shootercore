@@ -1,9 +1,11 @@
-# Beta mod list (Modrinth slugs, verified by search). Run workflow "fetch-mods" with list=mods_beta.txt -> release mods-beta
+# Beta mod list (Modrinth slugs). Run workflow "fetch-mods" with list=mods_beta.txt -> release mods-beta
 first-person-model
 ef-fpm
-esf
 sound
+mru
 ambientsounds
+creativecore
 sound-physics-remastered
 chloride
-# NOT added on purpose: taczsbw-playerrevive-gun-mod-compitability (needs PlayerRevive, which clashes with CodArmor's revive)
+# NOT added: esf (needs Entity Texture Features + Entity Model Features: heavy, risky with Epic Fight on Android)
+# NOT added: taczsbw-playerrevive-gun-mod-compitability (needs PlayerRevive, clashes with CodArmor revive)
