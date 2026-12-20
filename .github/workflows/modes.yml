@@ -29,3 +29,10 @@ jobs:
         run: |
           gh release delete build-modes -y --cleanup-tag || true
           gh release create build-modes modes/build.log $(ls modes/build/libs/*.jar 2>/dev/null) --prerelease --target ${{ github.sha }} --title "latest modes build" --notes "run ${{ github.run_id }}"
+      - name: Keep last good build
+        if: success()
+        working-directory: .
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          gh release delete beta-last-good -y --cleanup-tag || true
+          gh release create beta-last-good $(ls modes/build/libs/*.jar) --prerelease --target ${{ github.sha }} --title "BETA last good jar (download this to test)" --notes "last build that compiled: commit ${{ github.sha }}"

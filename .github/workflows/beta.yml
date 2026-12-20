@@ -1,0 +1,25 @@
+name: beta-snapshot
+# Every push to `modes` (even broken or unfinished work) publishes the source as release `beta-source`.
+on:
+  push:
+    branches: [modes]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  snap:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Zip source and docs
+        run: |
+          SHA=$(git rev-parse --short HEAD)
+          mkdir -p out
+          zip -qr "out/shooterhub-source-$SHA.zip" modes tools .github mods.txt mods_beta.txt -x "modes/build/*" "modes/.gradle/*"
+          cp modes/HANDOFF.md modes/PROGRESS.md out/ 2>/dev/null || cp modes/modes/HANDOFF.md modes/modes/PROGRESS.md out/ 2>/dev/null || true
+          ls -la out
+      - name: Publish
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          gh release delete beta-source -y --cleanup-tag || true
+          gh release create beta-source out/* --prerelease --target ${{ github.sha }} --title "BETA source snapshot (always latest push, may be unfinished)" --notes "commit ${{ github.sha }}. Contains the full shooterhub source plus HANDOFF/PROGRESS."

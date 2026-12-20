@@ -23,6 +23,8 @@ public class PauseHook {
             event.addListener(new FlatButton(4, s.height - 26, 130, 22, Component.literal("OPERATOR SKIN"), "",
                     b -> Minecraft.getInstance().setScreen(new SkinSelectorScreen(s))));
             addResetButton(event, s);
+            event.addListener(new FlatButton(s.width - 134, s.height - 26, 130, 22, Component.literal("MATCH"), "",
+                    b -> Minecraft.getInstance().setScreen(new com.shooterlab.hub.lobby.MatchScreen(s))));
         } catch (Throwable t) {
             ShooterHub.LOGGER.warn("pause button failed", t);
         }

@@ -14,7 +14,7 @@ jobs:
         run: python3 tools/fetch_mods.py "${{ github.event.inputs.list }}" 2>&1 | tee fetch.log
       - name: Publish
         if: always()
-        env: { GH_TOKEN: '${{ github.token }}' }
+        env: { GH_TOKEN: '${{ github.token }}', REL: "${{ github.event.inputs.list == 'mods.txt' && 'mods' || 'mods-beta' }}" }
         run: |
-          gh release delete mods -y --cleanup-tag || true
-          gh release create mods manifest.json fetch.log $(ls dl/*.jar 2>/dev/null) --prerelease --title "fetched mods" --notes "run ${{ github.run_id }}"
+          gh release delete $REL -y --cleanup-tag || true
+          gh release create $REL manifest.json fetch.log $(ls dl/*.jar 2>/dev/null) --prerelease --title "fetched mods" --notes "run ${{ github.run_id }}"
