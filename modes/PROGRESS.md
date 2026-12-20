@@ -1,6 +1,6 @@
 # Progress log (newest first). Update after every push.
 ## 2026-12-20 night (chat 3)
-- Registered as chat 3. v0.7.0: lobby/match engine (modes/LOBBY.md), MATCH pause button, beta download releases, mods_beta.txt. Built OK? see release build-modes. Untested in game.
+- Registered as chat 3. v0.7.0: lobby/match engine (modes/LOBBY.md), MATCH pause button, beta download releases, mods_beta.txt. BUILD OK (1m42s). Untested in game. Downloads: releases beta-last-good, beta-source, mods-beta.
 ## 2026-12-19 night
 - v0.5.0: MatchWatcher + MapReset (zone auto-start in WARZONE, map reset after every match). Built OK, untested in game.
 ## 2026-12-19 later (chat 1)

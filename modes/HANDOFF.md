@@ -11,7 +11,9 @@ PLAN (budget ~10 min, max 2 CI builds):
 NOT in this session: smart bots, BR plane/loot, gulag, voice lines.
 UPDATE (chat 3): player re-scoped: no connection features. DONE in shooterhub 0.7.0 (see LOBBY.md): lobby + match engine (TDM, FFA, HARDPOINT), per-map JSON (spawns, hills, rules), timers/scores synced, loadout equip on respawn via mwloadout, MATCH pause button. Beta download: releases `beta-source` (source of every push) and `beta-last-good` (last jar that compiled). Mods queued in mods_beta.txt (workflow fetch-mods list=mods_beta.txt -> release `mods-beta`).
 FINDINGS: mwloadout already is the CoD style loadout (do not rebuild). taczcsbot owns S&D (Demolition) + bots. voicechat + embeddium already in the pack. PlayerRevive compat jar needs PlayerRevive and would clash with CodArmor revive: NOT added.
-NEXT: set spawns for each map, S&D, bot fill through taczcsbot arenas.
+RESULT: build OK (compiles, NOT tested in game). Releases: `beta-last-good` (jar), `beta-source` (source of the newest push), `mods-beta` (8 jars: first-person-model, ef-fpm, sound+mru, ambientsounds+creativecore, sound-physics-remastered, chloride; dependencies checked against the pack's jars; esf and PlayerRevive compat left out on purpose).
+RISKS to test: first-person-model vs Shooter Core FPS hands/tactical sprint pose (remove firstperson + ef-fpm jars if arms glitch); chloride (remove if crash); mwloadout admin 'Require zone to equip' must be OFF.
+NEXT: set spawns/hills for the 10 maps (/match map ...), S&D, bot fill through taczcsbot arenas, Quick Play button, end screen UI.
 
 ## chat 1 (2026-12-19 evening)
 DONE: hub + skin selector (31 skins, synced), circular zone (server + wall renderer + HUD + `/hub zone start <radius> [x z] | stop | skip | info`, stages in config/shooterhub-zone.json), converted maps (SHOOTER_MAPS.zip: 8 mp + 2 BR), combined pack = SHOOTER_v29 + shooterhub jar.
