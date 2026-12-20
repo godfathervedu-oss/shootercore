@@ -6,8 +6,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: python3 tools/search_mods.py
+      - run: python3 tools/search_beta.py
       - env: { GH_TOKEN: '${{ github.token }}' }
         run: |
-          gh release delete search -y --cleanup-tag || true
-          gh release create search search.json --prerelease --title "search" --notes "x"
+          gh release delete search-beta -y --cleanup-tag || true
+          gh release create search-beta search.json --prerelease --title "search" --notes "x"
