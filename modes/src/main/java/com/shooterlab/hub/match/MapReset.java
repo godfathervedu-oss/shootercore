@@ -18,7 +18,6 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
-import net.minecraftforge.event.entity.EntityPlaceEvent;
 import net.minecraftforge.event.level.BlockEvent;
 import net.minecraftforge.event.level.ExplosionEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
@@ -83,7 +82,7 @@ public final class MapReset {
     }
 
     @SubscribeEvent(priority = EventPriority.LOWEST)
-    public static void onPlace(EntityPlaceEvent e) {
+    public static void onPlace(BlockEvent.EntityPlaceEvent e) {
         if (!e.isCanceled() && e.getLevel() instanceof Level l) recordAt(l, e.getPos(), e.getPlacedBlock());
     }
 
