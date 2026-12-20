@@ -1,0 +1,22 @@
+name: pack
+on:
+  push:
+    branches: [pack]
+    paths: ["pack/READY"]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Join the parts and publish
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          set -e
+          for first in pack/*.part00; do base="${first%.part00}"; cat "$base".part* > "$(basename "$base")"; done
+          ls -l *.zip
+          unzip -tq SHOOTER_v*.zip | tail -1
+          gh release delete pack-latest -y --cleanup-tag || true
+          gh release create pack-latest *.zip --prerelease --title "Shooter pack (latest)" --notes "$(cat pack/READY)"
