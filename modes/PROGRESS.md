@@ -1,4 +1,6 @@
 # Progress log (newest first). Update after every push.
+## 2026-12-19 night
+- v0.5.0: MatchWatcher + MapReset (zone auto-start in WARZONE, map reset after every match). Built OK, untested in game.
 ## 2026-12-19 later (chat 1)
 - v0.3.0: skin selector + circular zone (`/hub zone ...`). Maps converted (SHOOTER_MAPS.zip). See HANDOFF.md for who does what.
 ## 2026-12-19
