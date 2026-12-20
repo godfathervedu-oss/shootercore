@@ -1,4 +1,6 @@
 # Progress log (newest first). Update after every push.
+## 2026-12-20 night (chat 3)
+- Registered as chat 3. Plan in HANDOFF.md. Nothing built yet.
 ## 2026-12-19 night
 - v0.5.0: MatchWatcher + MapReset (zone auto-start in WARZONE, map reset after every match). Built OK, untested in game.
 ## 2026-12-19 later (chat 1)
