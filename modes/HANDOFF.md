@@ -1,6 +1,8 @@
 # Handoff between chat 1 and chat 2 (keep it SHORT, newest on top)
 Both work on branch `modes` (folder `modes/`). Movement/animation stays on branch `v21` (do not touch). Pull before you push.
 
+## chat 4 FIX (2026-12-21 night): pack-beta crashed at start (Duplicate mods: architectury, yet_another_config_lib_v3). Cause: Sounds-2.2.1 nests both libs, SHOOTER_UNIFIED.jar already has them. Removed Sounds, MRU, AmbientSounds, CreativeCore from mods-beta + pack. RULE: before adding any mod, check META-INF/jarjar/metadata.json for libs that SHOOTER_UNIFIED already contains (architectury, yacl, cloth, etc.).
+
 ## chat 4 (2026-12-21, finisher for chat 3's last request; works on `modes` only)
 DONE in shooterhub 0.8.0 (compiles on CI, NOT tested in game):
 - Hotbar in matches = 5 slots: 1 primary, 2 secondary, 3 melee, 4 tactical, 5 lethal (mwloadout fills them by its own hotbarIndex). Scroll / number keys wrap inside 1-5, slots 6-9 greyed out (lobby/HotbarSync, HotbarClient; server clamp in Lobby.lockHotbar).

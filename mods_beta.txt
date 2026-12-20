@@ -1,11 +1,8 @@
 # Beta mod list (Modrinth slugs). Run workflow "fetch-mods" with list=mods_beta.txt -> release mods-beta
 first-person-model
 ef-fpm
-sound
-mru
-ambientsounds
-creativecore
 sound-physics-remastered
 chloride
 # NOT added: esf (needs Entity Texture Features + Entity Model Features: heavy, risky with Epic Fight on Android)
 # NOT added: taczsbw-playerrevive-gun-mod-compitability (needs PlayerRevive, clashes with CodArmor revive)
+# REMOVED (chat 4): sound + mru (Sounds nests architectury + yacl -> duplicate mod crash with SHOOTER_UNIFIED), ambientsounds + creativecore (not needed, heavy on mobile)
