@@ -1,9 +1,9 @@
-# Modrinth slugs (first guess + alternates; NOT FOUND lines in fetch.log tell which slug to fix)
+# Beta mod list (Modrinth slugs, verified by search). Run workflow "fetch-mods" with list=mods_beta.txt -> release mods-beta
 first-person-model
-entity-sound-features
+ef-fpm
+esf
+sound
 ambientsounds
-ambientsounds-6
 sound-physics-remastered
-sounds
 chloride
-playerrevive-gun-mod-compatibility
+# NOT added on purpose: taczsbw-playerrevive-gun-mod-compitability (needs PlayerRevive, which clashes with CodArmor's revive)
