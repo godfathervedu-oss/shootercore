@@ -36,3 +36,19 @@ jobs:
         run: |
           gh release delete beta-last-good -y --cleanup-tag || true
           gh release create beta-last-good $(ls modes/build/libs/*.jar) --prerelease --target ${{ github.sha }} --title "BETA last good jar (download this to test)" --notes "last build that compiled: commit ${{ github.sha }}"
+      - name: Build full beta pack
+        if: success() && contains(github.event.head_commit.message, '[pack]')
+        working-directory: .
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          mkdir -p pk && cd pk
+          gh release download pack-latest -p SHOOTER_v30.zip -R ${{ github.repository }}
+          mkdir pack && unzip -q SHOOTER_v30.zip -d pack && rm SHOOTER_v30.zip
+          rm -f pack/shooterhub-*.jar
+          cp ../modes/build/libs/shooterhub-*.jar pack/
+          gh release download mods-beta -p '*.jar' -R ${{ github.repository }} -D pack
+          printf '\nBETA (chat 3): shooterhub 0.7.1 + first-person-model, ef-fpm, sounds, mru, ambientsounds, creativecore, sound-physics-remastered, chloride added. Multiplayer matches: no revive, no parachute. Commands: /match on, /match join (see modes/LOBBY.md).\n' >> pack/README.txt
+          cd pack && zip -qr -1 ../SHOOTER_BETA.zip . && cd ..
+          ls -la SHOOTER_BETA.zip
+          gh release delete pack-beta -y --cleanup-tag -R ${{ github.repository }} || true
+          gh release create pack-beta SHOOTER_BETA.zip -R ${{ github.repository }} --prerelease --target ${{ github.sha }} --title "FULL BETA PACK (all mods, one zip)" --notes "SHOOTER_v30 + shooterhub 0.7.1 + beta mods. Install all jars in an EMPTY mods folder."

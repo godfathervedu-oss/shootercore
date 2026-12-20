@@ -115,6 +115,7 @@ public final class Lobby {
         }
         players.clear();
         phase = Phase.OFF;
+        CodCompat.matchEnd();
         if (wasLive) resetMap(s);
         return "Lobby off.";
     }
@@ -175,6 +176,7 @@ public final class Lobby {
         if (phase != Phase.LIVE) return;
         if (players.isEmpty()) {
             resetMap(s);
+            CodCompat.matchEnd();
             phase = Phase.WAITING;
             return;
         }
@@ -231,6 +233,7 @@ public final class Lobby {
         } catch (Throwable t) {
             ShooterHub.LOGGER.warn("map reset arm failed", t);
         }
+        CodCompat.matchStart();
         phase = Phase.LIVE;
         for (P p : list) respawn(s, p);
         say("§6MATCH START: §f" + mode + " §7on " + map.name + " - first to " + rules.scoreLimit
@@ -240,6 +243,7 @@ public final class Lobby {
     private static void end(MinecraftServer s, String reason) {
         if (phase != Phase.LIVE) return;
         phase = Phase.ENDED;
+        CodCompat.matchEnd();
         endLeft = LobbyConfig.get().endScreen;
         int winTeam = -1;
         P top = null;
@@ -322,7 +326,13 @@ public final class Lobby {
         if (s == null) return;
         now++;
         if (phase == Phase.LIVE) {
-            for (P p : new ArrayList<>(players.values())) if (p.dead && now >= p.respawnAt) respawn(s, p);
+            for (P p : new ArrayList<>(players.values())) {
+                if (p.dead && now >= p.respawnAt) respawn(s, p);
+                else if (!p.dead) {
+                    ServerPlayer lp = s.getPlayerList().getPlayer(p.id);
+                    if (lp != null) CodCompat.noChute(lp);
+                }
+            }
         }
         if (now % 20 == 0) second(s);
     }
@@ -585,6 +595,7 @@ public final class Lobby {
 
     @SubscribeEvent
     public static void onStopped(ServerStoppedEvent e) {
+        CodCompat.matchEnd();
         phase = Phase.OFF;
         players.clear();
         map = null;

@@ -13,6 +13,7 @@ UPDATE (chat 3): player re-scoped: no connection features. DONE in shooterhub 0.
 FINDINGS: mwloadout already is the CoD style loadout (do not rebuild). taczcsbot owns S&D (Demolition) + bots. voicechat + embeddium already in the pack. PlayerRevive compat jar needs PlayerRevive and would clash with CodArmor revive: NOT added.
 RESULT: build OK (compiles, NOT tested in game). Releases: `beta-last-good` (jar), `beta-source` (source of the newest push), `mods-beta` (8 jars: first-person-model, ef-fpm, sound+mru, ambientsounds+creativecore, sound-physics-remastered, chloride; dependencies checked against the pack's jars; esf and PlayerRevive compat left out on purpose).
 RISKS to test: first-person-model vs Shooter Core FPS hands/tactical sprint pose (remove firstperson + ef-fpm jars if arms glitch); chloride (remove if crash); mwloadout admin 'Require zone to equip' must be OFF.
+0.7.1: during a match CodArmor knockout/self-revive config is switched off (restored after) and CodArmor MovementManager.stopChute is called every tick (best effort, reflection). Release `pack-beta` = full zip (built when the commit message contains [pack]).
 NEXT: set spawns/hills for the 10 maps (/match map ...), S&D, bot fill through taczcsbot arenas, Quick Play button, end screen UI.
 
 ## chat 1 (2026-12-19 evening)

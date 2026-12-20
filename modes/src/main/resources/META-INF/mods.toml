@@ -3,7 +3,7 @@ loaderVersion="[47,)"
 license="All rights reserved"
 [[mods]]
 modId="shooterhub"
-version="0.7.0"
+version="0.7.1"
 displayName="Shooter Hub"
 description='Title screen hub, multiplayer front end, friends, lobby and game mode glue for the Shooter pack.'
 [[dependencies.shooterhub]]
