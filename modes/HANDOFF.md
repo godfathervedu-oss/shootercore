@@ -1,6 +1,14 @@
 # Handoff between chat 1 and chat 2 (keep it SHORT, newest on top)
 Both work on branch `modes` (folder `modes/`). Movement/animation stays on branch `v21` (do not touch). Pull before you push.
 
+## chat 4 (2026-12-21, finisher for chat 3's last request; works on `modes` only)
+DONE in shooterhub 0.8.0 (compiles on CI, NOT tested in game):
+- Hotbar in matches = 5 slots: 1 primary, 2 secondary, 3 melee, 4 tactical, 5 lethal (mwloadout fills them by its own hotbarIndex). Scroll / number keys wrap inside 1-5, slots 6-9 greyed out (lobby/HotbarSync, HotbarClient; server clamp in Lobby.lockHotbar).
+- Same light everywhere: match/MatchEnv sets noon (6000), clear sky, doDaylightCycle + doWeatherCycle OFF while any match runs, restores them when it ends / world closes. Reasserted every 10 s.
+- No revive / no parachute now also for CodModes matches that are not WARZONE (MatchWatcher -> CodCompat). Lobby matches had it since 0.7.1. WARZONE (BR) keeps revive.
+- CodArmor names checked in the jar: Config.KNOCKOUT_ENABLED / SELF_REVIVE_ENABLED / ENABLE_KNOCKOUT, MovementManager.stopChute.
+NOT done: hotbar lock for CodModes-run matches (only Lobby matches), mobile-vs-PC look (Oculus shaders on PC, none on mobile: cannot be matched from code, needs a shader choice), per-map time setting.
+
 ## chat 3 (2026-12-20 night, registered; works on `modes` only, never touches v21/main/touchhud)
 PLAN (budget ~10 min, max 2 CI builds): 
 1. Cross-check: read last build.log, review MultiplayerHubScreen/TitleHook/MapReset/MatchWatcher/mods.toml, fix obvious errors.

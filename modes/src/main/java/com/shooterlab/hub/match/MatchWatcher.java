@@ -2,6 +2,7 @@ package com.shooterlab.hub.match;
 
 import com.shooterlab.hub.ShooterHub;
 import com.shooterlab.hub.border.MapBorder;
+import com.shooterlab.hub.lobby.CodCompat;
 import com.shooterlab.hub.zone.ZoneManager;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -21,7 +22,7 @@ import java.lang.reflect.Method;
 @Mod.EventBusSubscriber(modid = ShooterHub.MODID)
 public final class MatchWatcher {
     private static final int RESET_DELAY_TICKS = 160;
-    private static boolean was, looked;
+    private static boolean was, looked, noBr;
     private static int resetIn = -1;
     private static Method isRunning;
     private static Field gameMode, currentMap;
@@ -56,12 +57,21 @@ public final class MatchWatcher {
         if (now && !was) onStart(s);
         if (!now && was) onEnd(s);
         was = now;
+        if (now) MatchEnv.keep(s);
+        if (now && noBr) {
+            for (net.minecraft.server.level.ServerPlayer p : s.getPlayerList().getPlayers()) {
+                if (!p.isSpectator()) CodCompat.noChute(p);
+            }
+        }
         if (resetIn > 0 && --resetIn == 0) MapReset.begin(s);
     }
 
     private static void onStart(MinecraftServer s) {
         resetIn = -1;
         MapReset.arm();
+        MatchEnv.begin(s, "codmodes");
+        noBr = !mode().equals("WARZONE");
+        if (noBr) CodCompat.matchStart();
         if (!mode().equals("WARZONE")) return;
         double cx, cz, r;
         if (MapBorder.active()) { cx = MapBorder.centerX(); cz = MapBorder.centerZ(); r = MapBorder.radius(); }
@@ -82,6 +92,9 @@ public final class MatchWatcher {
 
     private static void onEnd(MinecraftServer s) {
         ZoneManager.stop(s);
+        if (noBr) CodCompat.matchEnd();
+        noBr = false;
+        MatchEnv.end(s, "codmodes");
         resetIn = RESET_DELAY_TICKS;
         s.getPlayerList().broadcastSystemMessage(Component.literal("[map] Match over. The map resets in 8 seconds."), false);
     }

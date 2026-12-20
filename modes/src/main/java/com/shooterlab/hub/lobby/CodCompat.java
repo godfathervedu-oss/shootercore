@@ -10,7 +10,7 @@ import java.util.Map;
 import java.util.UUID;
 
 /** Multiplayer rules for CodArmor (reflection, so nothing breaks if it is missing): no downed/revive, no parachute. */
-final class CodCompat {
+public final class CodCompat {
     private static final String[] KNOCK = {"ENABLE_KNOCKOUT", "KNOCKOUT_ENABLED", "SELF_REVIVE_ENABLED"};
     private static final Map<String, Object> saved = new LinkedHashMap<>();
     private static boolean off;
@@ -19,7 +19,7 @@ final class CodCompat {
 
     private CodCompat() {}
 
-    static void matchStart() {
+    public static void matchStart() {
         if (off) return;
         off = true;
         saved.clear();
@@ -42,7 +42,7 @@ final class CodCompat {
         }
     }
 
-    static void matchEnd() {
+    public static void matchEnd() {
         if (!off) return;
         off = false;
         try {
@@ -60,7 +60,7 @@ final class CodCompat {
     }
 
     /** Best effort: CodArmor MovementManager.stopChute, called for every living match player each tick. */
-    static void noChute(ServerPlayer p) {
+    public static void noChute(ServerPlayer p) {
         try {
             if (!chuteLooked) {
                 chuteLooked = true;

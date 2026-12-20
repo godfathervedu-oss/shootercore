@@ -47,8 +47,8 @@ jobs:
           rm -f pack/shooterhub-*.jar
           cp ../modes/build/libs/shooterhub-*.jar pack/
           gh release download mods-beta -p '*.jar' -R ${{ github.repository }} -D pack
-          printf '\nBETA (chat 3): shooterhub 0.7.1 + first-person-model, ef-fpm, sounds, mru, ambientsounds, creativecore, sound-physics-remastered, chloride added. Multiplayer matches: no revive, no parachute. Commands: /match on, /match join (see modes/LOBBY.md).\n' >> pack/README.txt
+          printf '\nBETA (chat 4): shooterhub 0.8.0 (5-slot match hotbar, fixed daytime, no revive/parachute in matches) + first-person-model, ef-fpm, sounds, mru, ambientsounds, creativecore, sound-physics-remastered, chloride added. Multiplayer matches: no revive, no parachute, noon sky, hotbar slots 1-5 only. Commands: /match on, /match join (see modes/LOBBY.md).\n' >> pack/README.txt
           cd pack && zip -qr -1 ../SHOOTER_BETA.zip . && cd ..
           ls -la SHOOTER_BETA.zip
           gh release delete pack-beta -y --cleanup-tag -R ${{ github.repository }} || true
-          gh release create pack-beta SHOOTER_BETA.zip -R ${{ github.repository }} --prerelease --target ${{ github.sha }} --title "FULL BETA PACK (all mods, one zip)" --notes "SHOOTER_v30 + shooterhub 0.7.1 + beta mods. Install all jars in an EMPTY mods folder."
+          gh release create pack-beta SHOOTER_BETA.zip -R ${{ github.repository }} --prerelease --target ${{ github.sha }} --title "FULL BETA PACK (all mods, one zip)" --notes "SHOOTER_v30 + shooterhub 0.8.0 + beta mods. Install all jars in an EMPTY mods folder."

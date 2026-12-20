@@ -2,6 +2,7 @@ package com.shooterlab.hub.lobby;
 
 import com.shooterlab.hub.ShooterHub;
 import com.shooterlab.hub.match.MapReset;
+import com.shooterlab.hub.match.MatchEnv;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
@@ -116,6 +117,7 @@ public final class Lobby {
         players.clear();
         phase = Phase.OFF;
         CodCompat.matchEnd();
+        MatchEnv.end(s, "lobby");
         if (wasLive) resetMap(s);
         return "Lobby off.";
     }
@@ -177,6 +179,7 @@ public final class Lobby {
         if (players.isEmpty()) {
             resetMap(s);
             CodCompat.matchEnd();
+            MatchEnv.end(s, "lobby");
             phase = Phase.WAITING;
             return;
         }
@@ -234,6 +237,7 @@ public final class Lobby {
             ShooterHub.LOGGER.warn("map reset arm failed", t);
         }
         CodCompat.matchStart();
+        MatchEnv.begin(s, "lobby");
         phase = Phase.LIVE;
         for (P p : list) respawn(s, p);
         say("§6MATCH START: §f" + mode + " §7on " + map.name + " - first to " + rules.scoreLimit
@@ -244,6 +248,7 @@ public final class Lobby {
         if (phase != Phase.LIVE) return;
         phase = Phase.ENDED;
         CodCompat.matchEnd();
+        MatchEnv.end(s, "lobby");
         endLeft = LobbyConfig.get().endScreen;
         int winTeam = -1;
         P top = null;
@@ -330,10 +335,14 @@ public final class Lobby {
                 if (p.dead && now >= p.respawnAt) respawn(s, p);
                 else if (!p.dead) {
                     ServerPlayer lp = s.getPlayerList().getPlayer(p.id);
-                    if (lp != null) CodCompat.noChute(lp);
+                    if (lp != null) {
+                        CodCompat.noChute(lp);
+                        lockHotbar(lp);
+                    }
                 }
             }
         }
+        MatchEnv.keep(s);
         if (now % 20 == 0) second(s);
     }
 
@@ -498,6 +507,8 @@ public final class Lobby {
         MapRules.Pt pt = pickSpawn(s, p);
         sp.teleportTo(s.overworld(), pt.x, pt.y, pt.z, pt.yaw, 0f);
         equip(sp);
+        HotbarSync.send(sp, true);
+        lockHotbar(sp);
     }
 
     private static void equip(ServerPlayer sp) {
@@ -511,6 +522,15 @@ public final class Lobby {
         }
     }
 
+    /** Match hotbar is 5 slots (primary, secondary, melee, tactical, lethal). Anything else selected jumps back inside. */
+    private static void lockHotbar(ServerPlayer sp) {
+        int sel = sp.getInventory().selected;
+        if (sel < HotbarClient.SLOTS) return;
+        int to = sel == HotbarClient.SLOTS ? 0 : HotbarClient.SLOTS - 1;
+        sp.getInventory().selected = to;
+        sp.connection.send(new net.minecraft.network.protocol.game.ClientboundSetCarriedItemPacket(to));
+    }
+
     private static void toLobby(ServerPlayer sp) {
         MinecraftServer s = sp.getServer();
         if (s == null || map == null || map.lobby == null) return;
@@ -519,6 +539,7 @@ public final class Lobby {
     }
 
     private static void normal(ServerPlayer sp) {
+        HotbarSync.send(sp, false);
         sp.setGameMode(GameType.SURVIVAL);
         sp.setHealth(sp.getMaxHealth());
     }
