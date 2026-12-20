@@ -78,12 +78,12 @@ public final class MapBorder {
     @SubscribeEvent
     public static void onLogin(PlayerEvent.PlayerLoggedInEvent e) {
         if (e.getEntity() instanceof ServerPlayer sp) {
-            SkinNet.CHANNEL.send(PacketDistributor.PLAYER.with(() -> sp), new BorderSync(on, minX, minZ, maxX, maxZ));
+            SkinNet.CHANNEL.send(PacketDistributor.PLAYER.with(() -> sp), new BorderSync(on, minX, minZ, maxX, maxZ, mapName));
         }
     }
 
     private static void broadcast(MinecraftServer server) {
-        SkinNet.CHANNEL.send(PacketDistributor.ALL.noArg(), new BorderSync(on, minX, minZ, maxX, maxZ));
+        SkinNet.CHANNEL.send(PacketDistributor.ALL.noArg(), new BorderSync(on, minX, minZ, maxX, maxZ, mapName));
     }
 
     @SubscribeEvent

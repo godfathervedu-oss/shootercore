@@ -24,11 +24,15 @@ import org.joml.Matrix4f;
 public final class BorderClient {
     private static boolean on;
     private static double minX, minZ, maxX, maxZ;
+    private static String name = "";
+
+    public static String mapName() { return on ? name : ""; }
 
     private BorderClient() {}
 
     public static void receive(BorderSync m) {
         on = m.on();
+        name = m.name();
         minX = m.minX(); minZ = m.minZ(); maxX = m.maxX() + 1.0; maxZ = m.maxZ() + 1.0;
     }
 
