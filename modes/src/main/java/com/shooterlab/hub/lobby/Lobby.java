@@ -591,10 +591,14 @@ public final class Lobby {
         if (list.isEmpty()) {
             if (!warnedNoSpawns) {
                 warnedNoSpawns = true;
-                say("§eNo spawns set for this map: using world spawn. Use /match map setspawn red|blue|ffa");
+                say("§eNo spawns set for this map: teams start 60 blocks apart around the world spawn. Use /match map setspawn red|blue|ffa");
             }
             BlockPos w = s.overworld().getSharedSpawnPos();
-            return new MapRules.Pt(w.getX() + 0.5 + (RNG.nextDouble() - 0.5) * 6, w.getY(), w.getZ() + 0.5 + (RNG.nextDouble() - 0.5) * 6, 0f);
+            double off = mode.teams ? (p.team == 0 ? -30 : 30) : (RNG.nextDouble() - 0.5) * 50;
+            double fx = w.getX() + 0.5 + off + (RNG.nextDouble() - 0.5) * 8;
+            double fz = w.getZ() + 0.5 + (RNG.nextDouble() - 0.5) * 8;
+            int fy = s.overworld().getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (int) Math.floor(fx), (int) Math.floor(fz));
+            return new MapRules.Pt(fx, fy, fz, mode.teams ? (p.team == 0 ? -90f : 90f) : 0f);
         }
         double bestScore = -1;
         MapRules.Pt best = list.get(0);

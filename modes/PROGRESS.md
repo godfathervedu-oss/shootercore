@@ -1,4 +1,6 @@
 # Progress log (newest first). Update after every push.
+## 2026-12-21 (chat 3, 0.11.0)
+- Bots as team members, loadout pick + class fix, HUD (health bar, minimap, dots), fallback team spawns. Compiles. Untested.
 ## 2026-12-21 (chat 3 back)
 - 0.10.1: new home menu (6 cards), mode picker for quick match, BR entry, child-skin fix. Untested in game. Open: loadouts (#2,#3), bots as players (#5), HUD/minimap (#6).
 ## 2026-12-21 (chat 4, registered)
