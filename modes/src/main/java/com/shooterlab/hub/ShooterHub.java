@@ -7,7 +7,7 @@ import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 @Mod(ShooterHub.MODID)
 public class ShooterHub {
     public static final String MODID = "shooterhub";
-    public static final String VERSION = "0.10.0";
+    public static final String VERSION = "0.10.1";
     public static final org.slf4j.Logger LOGGER = com.mojang.logging.LogUtils.getLogger();
 
     public ShooterHub() {

@@ -1,4 +1,6 @@
 # Progress log (newest first). Update after every push.
+## 2026-12-21 (chat 3 back)
+- 0.10.1: new home menu (6 cards), mode picker for quick match, BR entry, child-skin fix. Untested in game. Open: loadouts (#2,#3), bots as players (#5), HUD/minimap (#6).
 ## 2026-12-21 (chat 4, registered)
 - Started the big UI/loadout/bots/minimap round (see HANDOFF.md CHAT 4 TODO). Child-skin bug cause found (young flag).
 - v0.8.0: 5-slot match hotbar, fixed noon light + no weather in matches, no revive/parachute for CodModes non-WARZONE matches too. Full beta pack rebuilt (release `pack-beta`). Untested in game.

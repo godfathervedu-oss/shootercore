@@ -24,34 +24,29 @@ public class HubScreen extends Screen {
     @Override
     protected void init() {
         Minecraft mc = Minecraft.getInstance();
-        int bw = Math.min(230, width / 2 - 10);
-        int n = 8, gap = 4;
-        int bh = Math.max(16, Math.min(24, (height - 80) / n - gap));
-        int total = n * (bh + gap);
-        int x = width - bw - Math.max(14, width / 20);
-        int y = Math.max(56, (height - total) / 2 + 16);
-        addRenderableWidget(new FlatButton(x, y, bw, bh, Component.literal("MULTIPLAYER"), ">",
-                b -> mc.setScreen(new MultiplayerHubScreen(this))));
-        y += bh + gap;
-        addRenderableWidget(new FlatButton(x, y, bw, bh, Component.literal("PLAY MAPS"), ">",
-                b -> mc.setScreen(new MapSelectScreen(this))));
-        y += bh + gap;
-        addRenderableWidget(new FlatButton(x, y, bw, bh, Component.literal("TRAINING RANGE"), ">",
-                b -> TrainingRange.launch(this)));
-        y += bh + gap;
-        addRenderableWidget(new FlatButton(x, y, bw, bh, Component.literal("OPERATOR SKIN"), ">",
-                b -> mc.setScreen(new SkinSelectorScreen(this))));
-        y += bh + gap;
-        addRenderableWidget(new FlatButton(x, y, bw, bh, Component.literal("LOADOUT / GUNSMITH"), ">",
+        int leftW = width / 2 - 20;
+        int gap = 8;
+        int rx = leftW + 16, rw = width - rx - 14;
+        int cw = (rw - gap) / 2;
+        int ch = Math.max(44, Math.min(76, (height - 84) / 3 - gap));
+        int y0 = Math.max(54, (height - (3 * ch + 2 * gap)) / 2 + 8);
+        int x1 = rx, x2 = rx + cw + gap;
+        addRenderableWidget(new HomeCard(x1, y0, cw, ch, "MULTIPLAYER", "Quick match, pick a mode", Theme.ACCENT,
+                b -> mc.setScreen(new ModePickScreen(this))));
+        addRenderableWidget(new HomeCard(x2, y0, cw, ch, "BATTLE ROYALE", "Big maps, zone, loot", 0xFF4CAF50,
+                b -> com.shooterlab.hub.maps.MapFlow.battleRoyale(this)));
+        y0 += ch + gap;
+        addRenderableWidget(new HomeCard(x1, y0, cw, ch, "RESURGENCE", "Coming soon", 0xFFB06AFF,
+                b -> mc.setScreen(new InfoScreen(this, "RESURGENCE", java.util.List.of(
+                        "Resurgence (small map battle royale with respawns) is not built yet.",
+                        "Use BATTLE ROYALE or MULTIPLAYER for now.")))));
+        addRenderableWidget(new HomeCard(x2, y0, cw, ch, "PRIVATE MP", "Pick map and mode yourself", 0xFF4DA3FF,
+                b -> mc.setScreen(new MapSelectScreen(this, OfflineTest.Kind.PRIVATE))));
+        y0 += ch + gap;
+        addRenderableWidget(new HomeCard(x1, y0, cw, ch, "LOADOUTS", "Guns, attachments, perks", 0xFFFF7A3D,
                 b -> OfflineTest.loadoutFromHub(this)));
-        y += bh + gap;
-        addRenderableWidget(new FlatButton(x, y, bw, bh, Component.literal("SINGLEPLAYER"), ">",
-                b -> mc.setScreen(new SelectWorldScreen(this))));
-        y += bh + gap;
-        addRenderableWidget(new FlatButton(x, y, bw, bh, Component.literal("SETTINGS"), ">",
-                b -> mc.setScreen(new OptionsScreen(this, mc.options))));
-        y += bh + gap;
-        addRenderableWidget(new FlatButton(x, y, bw, bh, Component.literal("BACK"), "", b -> onClose()));
+        addRenderableWidget(new HomeCard(x2, y0, cw, ch, "EXIT", "Close the game", Theme.RED,
+                b -> mc.stop()));
     }
 
     @Override

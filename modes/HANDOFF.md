@@ -6,6 +6,10 @@ Both work on branch `modes` (folder `modes/`). Movement/animation stays on branc
 - chat 3: modes branch 0.1-0.7.1 (hub, lobby, match engine, maps, pack builds).
 - **chat 4 (registered 2026-12-21, finisher chat)**: DONE: 0.8.0 (5-slot match hotbar, noon light, no revive/chute), pack crash fix (removed Sounds/MRU/AmbientSounds/CreativeCore), 0.9.0 (map downloader, quick/private buttons, 3D skin preview). User tested 0.9.0: loadout screen/bots/maps flow felt broken or empty.
 
+## chat 3 (returned 2026-12-21, user told me to continue the list) 0.10.1
+DONE from the list: #1 home menu = 6 cards only (MULTIPLAYER, BATTLE ROYALE, RESURGENCE(coming soon), PRIVATE MP, LOADOUTS, EXIT); #4 quick match asks for the MODE first (tdm/ffa/hardpoint) then random map + bots; #7 child skin fixed (m.young=false). BATTLE ROYALE card opens a random BR map only (round flow = chat 1).
+STILL OPEN: #2 10 default loadouts + full editor, #3 10 s countdown with loadout pick in first 5 s, #5 bots as real players (teams/frozen/hostile), #6 health bar + minimap + team dots. Take them in that order.
+
 ## CHAT 4 TODO (user's latest prompt, 2026-12-21 night) - work through in this order, tick off in PROGRESS.md
 1. Home menu ONLY: MULTIPLAYER, BATTLE ROYALE, RESURGENCE, PRIVATE MP, LOADOUTS, EXIT. Remove all other nonsense (play maps, training, singleplayer, settings, skin button). Pro-looking UI (Roblox/CoD style): banners, cards, map thumbnails, proper layout.
 2. LOADOUTS from home: full editor for all weapons, gun customizing, attachments, skins, per loadout. 10 default loadouts pre-equipped with different gun/weapon combos, fully editable. User picks ONE default loadout used on load. Class-one weapons were not visible: fix.

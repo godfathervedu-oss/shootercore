@@ -19,7 +19,10 @@ import java.util.UUID;
  */
 @Mod.EventBusSubscriber(modid = ShooterHub.MODID, value = Dist.CLIENT)
 public final class OfflineTest {
-    public enum Kind { NONE, QUICK, PRIVATE, LOADOUT }
+    public enum Kind { NONE, QUICK, PRIVATE, LOADOUT, BR }
+
+    /** mode picked on the MULTIPLAYER screen (tdm, ffa, hardpoint) or null */
+    public static String quickMode;
 
     public static final int BOTS_PER_TEAM = 3;
     private static Kind kind = Kind.NONE;
@@ -45,12 +48,22 @@ public final class OfflineTest {
             }
             return;
         }
+        if (kind == Kind.BR) {
+            if (tick >= 60) {
+                kind = Kind.NONE;
+                say("Battle Royale map loaded. Plane, zone and loot flow is chat 1's part (see HANDOFF.md).");
+            }
+            return;
+        }
         MinecraftServer srv = mc.getSingleplayerServer();
         if (srv == null) {
             kind = Kind.NONE;
             return;
         }
-        if (tick == 40) run(srv, "match on", "match join");
+        if (tick == 40) {
+            if (kind == Kind.QUICK && quickMode != null) run(srv, "match on", "match mode " + quickMode, "match join");
+            else run(srv, "match on", "match join");
+        }
         if (kind == Kind.QUICK && tick == 80) run(srv, "match start");
         if (kind == Kind.QUICK && tick == 140) {
             spawnBots(BOTS_PER_TEAM);
@@ -59,6 +72,7 @@ public final class OfflineTest {
             if (kind == Kind.PRIVATE) say("Lobby is ON and you joined. Pause menu > MATCH to start. SPAWN BOTS adds bots.");
             else say("Test match started with bots. Pause menu has LOADOUT, SPAWN BOTS, MATCH, RESET MAP.");
             kind = Kind.NONE;
+            quickMode = null;
         }
     }
 

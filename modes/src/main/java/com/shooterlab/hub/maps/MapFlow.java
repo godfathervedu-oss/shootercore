@@ -25,6 +25,18 @@ public final class MapFlow {
         go(from, kind, true);
     }
 
+    /** random battle royale map */
+    public static void battleRoyale(Screen from) {
+        Minecraft mc = Minecraft.getInstance();
+        Runnable open = () -> {
+            List<MapInfo> br = new ArrayList<>();
+            for (MapInfo m : MapLibrary.list()) if (m.type().equals("battle_royale")) br.add(m);
+            mc.setScreen(br.isEmpty() ? from : new MapPrepScreen(from, br.get(RNG.nextInt(br.size())), OfflineTest.Kind.BR));
+        };
+        if (MapLibrary.list().isEmpty()) mc.setScreen(new MapDownloadScreen(from, open));
+        else open.run();
+    }
+
     private static void go(Screen from, OfflineTest.Kind kind, boolean small) {
         Minecraft mc = Minecraft.getInstance();
         if (MapLibrary.list().isEmpty()) mc.setScreen(new MapDownloadScreen(from, () -> pick(from, kind, small)));

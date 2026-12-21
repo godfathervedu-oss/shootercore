@@ -86,6 +86,7 @@ public final class SkinCard {
         try {
             PlayerModel<AbstractClientPlayer> m = model(slim);
             m.setAllVisible(true);
+            m.young = false;
             PoseStack ps = g.pose();
             ps.pushPose();
             ps.translate(cx, topY + 8f * scale, 150f);
