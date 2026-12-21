@@ -118,22 +118,57 @@ public final class Lobby {
     }
 
     private static void fillBots(MinecraftServer s) {
-        int total = LobbyConfig.get().botTotal;
-        if (!mode.teams || total <= 0) return;
+        LobbyConfig cfg = LobbyConfig.get();
+        if (!mode.teams) return;
         ServerPlayer exec = firstHuman(s);
         if (exec == null) return;
-        int want = Math.min(total, rules.maxPlayers) - players.size() - bots.size();
-        for (int i = 0; i < want; i++) {
-            int team = teamCount(0) + botCount(0) <= teamCount(1) + botCount(1) ? 0 : 1;
-            spawnBot(s, exec, team);
+        int wantRed, wantBlue;
+        if (cfg.botsAlly >= 0 && cfg.botsEnemy >= 0) {
+            P ep = players.get(exec.getUUID());
+            int ally = ep != null && ep.team >= 0 ? ep.team : 0;
+            wantRed = ally == 0 ? cfg.botsAlly : cfg.botsEnemy;
+            wantBlue = ally == 0 ? cfg.botsEnemy : cfg.botsAlly;
+        } else {
+            int total = Math.min(cfg.botTotal, rules.maxPlayers) - players.size();
+            if (total <= 0) return;
+            wantRed = (total + 1) / 2;
+            wantBlue = total / 2;
         }
-        if (want > 0 && bots.isEmpty()) say("§eNo bots could be spawned (taczcsbot missing?).");
+        int guard = 0;
+        while (botCount(0) < wantRed && guard++ < 40) spawnBot(s, exec, 0);
+        while (botCount(1) < wantBlue && guard++ < 80) spawnBot(s, exec, 1);
+        int want = wantRed + wantBlue;
+        if (want > 0 && bots.isEmpty()) say("§cNo bots could be spawned. Is the bot mod (taczcsbot) installed? See latest.log.");
+        else if (want > 0) say("§7Bots: " + bots.size() + "/" + want + " spawned (red " + botCount(0) + ", blue " + botCount(1) + ")");
+    }
+
+    /** nobody may leave the map: put them back at a respawn point of their team */
+    private static void enforceBorder(MinecraftServer s) {
+        if (map == null || map.border == null) return;
+        MapRules.Border bd = map.border;
+        for (P p : players.values()) {
+            if (p.dead) continue;
+            ServerPlayer sp = s.getPlayerList().getPlayer(p.id);
+            if (sp == null || !bd.outside(sp.getX(), sp.getZ())) continue;
+            MapRules.Pt pt = pickSpawn(s, p);
+            sp.teleportTo(s.overworld(), pt.x, pt.y, pt.z, pt.yaw, 0f);
+            sp.displayClientMessage(Component.literal("§cStay inside the map"), true);
+        }
+        for (B b : bots.values()) {
+            Entity e = s.overworld().getEntity(b.id);
+            if (e == null || !bd.outside(e.getX(), e.getZ())) continue;
+            P fake = new P();
+            fake.team = b.team;
+            MapRules.Pt pt = pickSpawn(s, fake);
+            e.moveTo(pt.x, pt.y, pt.z, pt.yaw, 0f);
+        }
     }
 
     private static void clearBots(MinecraftServer s) {
         Bots.discardAll(s, bots.keySet());
         bots.clear();
         botQueue.clear();
+        Bots.free(s, false);
     }
 
     private static void joinTeam(MinecraftServer s, P p) {
@@ -330,6 +365,7 @@ public final class Lobby {
         }
         clearBots(s);
         fillBots(s);
+        starting = false;
         for (P p : list) {
             ServerPlayer sp = s.getPlayerList().getPlayer(p.id);
             if (sp != null) PickOpen.send(sp, Math.max(3, Math.min(5, LobbyConfig.get().warmup - 2)));
@@ -441,6 +477,7 @@ public final class Lobby {
                     }
                 }
             }
+            if (now % 10 == 0) enforceBorder(s);
             if (warmupLeft == 0 && !botQueue.isEmpty()) {
                 ServerPlayer ex = firstHuman(s);
                 if (ex != null) {
@@ -586,7 +623,14 @@ public final class Lobby {
 
     // ---------------------------------------------------------------- spawn, death, damage
 
+    private static boolean starting;
+    private static final int[] startIdx = new int[2];
+
     private static MapRules.Pt pickSpawn(MinecraftServer s, P p) {
+        if (starting && mode.teams && p.team >= 0) {
+            List<MapRules.Pt> st = p.team == 0 ? map.startRed : map.startBlue;
+            if (!st.isEmpty()) return st.get(startIdx[p.team]++ % st.size());
+        }
         List<MapRules.Pt> list = !mode.teams ? map.ffa : (p.team == 0 ? map.red : map.blue);
         if (list.isEmpty()) {
             if (!warnedNoSpawns) {

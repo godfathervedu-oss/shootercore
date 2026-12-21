@@ -55,7 +55,13 @@ public final class LobbyCommands {
                                 .executes(c -> {
                                     LobbyConfig.get().botTotal = IntegerArgumentType.getInteger(c, "total");
                                     return out(c, "Bots fill team matches up to " + LobbyConfig.get().botTotal + " players in total (0 = no bots). Applies from the next match.");
-                                })))
+                                })
+                                .then(Commands.argument("enemy", IntegerArgumentType.integer(0, 24))
+                                        .executes(c -> {
+                                            LobbyConfig.get().botsAlly = IntegerArgumentType.getInteger(c, "total");
+                                            LobbyConfig.get().botsEnemy = IntegerArgumentType.getInteger(c, "enemy");
+                                            return out(c, "Bots: " + LobbyConfig.get().botsAlly + " on your team, " + LobbyConfig.get().botsEnemy + " on the enemy team (next match).");
+                                        }))))
                 .then(Commands.literal("reload").requires(OP).executes(c -> {
                     LobbyConfig.reload();
                     MapRules.forget();

@@ -15,8 +15,7 @@ public class ModePickScreen extends Screen {
     }
 
     private void go(String mode) {
-        OfflineTest.quickMode = mode;
-        MapFlow.quick(this, OfflineTest.Kind.QUICK);
+        net.minecraft.client.Minecraft.getInstance().setScreen(new QuickSetupScreen(this, mode));
     }
 
     @Override

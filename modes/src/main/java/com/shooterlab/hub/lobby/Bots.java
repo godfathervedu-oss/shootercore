@@ -47,7 +47,27 @@ final class Bots {
         run(s, p, "taczcsbot team " + (team == 0 ? "red" : team == 1 ? "blue" : "neutral"));
     }
 
+    /** taczcsbot's spawnBot returns nothing unless a bot session is "running": population.freeRunning */
+    static void free(MinecraftServer s, boolean on) {
+        try {
+            Class<?> c = Class.forName("com.taczcsbot.server.BotWorldData");
+            Object d = c.getMethod("get", net.minecraft.server.level.ServerLevel.class).invoke(null, s.overworld());
+            java.lang.reflect.Field pf = c.getDeclaredField("population");
+            pf.setAccessible(true);
+            Object pop = pf.get(d);
+            java.lang.reflect.Field f = pop.getClass().getDeclaredField("freeRunning");
+            f.setAccessible(true);
+            f.setBoolean(pop, on);
+        } catch (Throwable t) {
+            if (!warned) {
+                warned = true;
+                ShooterHub.LOGGER.warn("could not switch taczcsbot freeRunning to {}", on, t);
+            }
+        }
+    }
+
     static Entity spawn(MinecraftServer s, ServerPlayer exec, int team, double x, double y, double z, float yaw, boolean frozen) {
+        free(s, true);
         captured.clear();
         capturing = true;
         try {

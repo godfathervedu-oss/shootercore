@@ -23,6 +23,8 @@ public final class OfflineTest {
 
     /** mode picked on the MULTIPLAYER screen (tdm, ffa, hardpoint) or null */
     public static String quickMode;
+    /** bots on the player's team / enemy team chosen in the quick setup (-1 = default) */
+    public static int botsAlly = -1, botsEnemy = -1;
 
     public static final int BOTS_PER_TEAM = 3;
     private static Kind kind = Kind.NONE;
@@ -61,7 +63,8 @@ public final class OfflineTest {
             return;
         }
         if (tick == 40) {
-            if (kind == Kind.QUICK && quickMode != null) run(srv, "match on", "match mode " + quickMode, "match join");
+            if (kind == Kind.QUICK && quickMode != null && botsAlly >= 0) run(srv, "match on", "match mode " + quickMode, "match bots " + botsAlly + " " + botsEnemy, "match join");
+            else if (kind == Kind.QUICK && quickMode != null) run(srv, "match on", "match mode " + quickMode, "match join");
             else run(srv, "match on", "match join");
         }
         if (kind == Kind.QUICK && tick == 80) run(srv, "match start");
@@ -70,6 +73,8 @@ public final class OfflineTest {
             else say("Test match started with bots. Pause menu has LOADOUT, SPAWN BOTS, MATCH, RESET MAP.");
             kind = Kind.NONE;
             quickMode = null;
+            botsAlly = -1;
+            botsEnemy = -1;
         }
     }
 

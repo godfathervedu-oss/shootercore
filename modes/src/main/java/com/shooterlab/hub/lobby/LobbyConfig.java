@@ -41,6 +41,9 @@ public final class LobbyConfig {
 
     /** humans + bots in team modes (0 = no bots) */
     public int botTotal = 8;
+    /** quick match: bots on the player's team / on the enemy team (-1 = use botTotal) */
+    public int botsAlly = -1;
+    public int botsEnemy = -1;
     public int warmup = 10;
     public int lobbyCountdown = 20;
     public int endScreen = 12;

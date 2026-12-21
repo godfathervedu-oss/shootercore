@@ -27,6 +27,16 @@ public final class MapRules {
         }
     }
 
+    public static class Border {
+        public double minX, minZ, maxX, maxZ;
+
+        public Border() {}
+
+        public boolean outside(double x, double z) {
+            return x < minX || x > maxX || z < minZ || z > maxZ;
+        }
+    }
+
     public static class Hill {
         public double x, y, z, r = 8;
 
@@ -36,6 +46,10 @@ public final class MapRules {
     public String name;
     public List<String> modes = new ArrayList<>();
     public Pt lobby;
+    /** fixed start spawns (like the real CoD map); later respawns use red/blue */
+    public List<Pt> startRed = new ArrayList<>();
+    public List<Pt> startBlue = new ArrayList<>();
+    public Border border;
     public List<Pt> red = new ArrayList<>();
     public List<Pt> blue = new ArrayList<>();
     public List<Pt> ffa = new ArrayList<>();
@@ -79,6 +93,10 @@ public final class MapRules {
                 try (Reader r = Files.newBufferedReader(f)) {
                     m = GSON.fromJson(r, MapRules.class);
                 }
+            } else {
+                try (java.io.InputStream in = MapRules.class.getResourceAsStream("/shooterhub_maps/" + id.replaceAll("[^A-Za-z0-9._ -]", "_") + ".json")) {
+                    if (in != null) m = GSON.fromJson(new java.io.InputStreamReader(in, java.nio.charset.StandardCharsets.UTF_8), MapRules.class);
+                }
             }
         } catch (Exception e) {
             ShooterHub.LOGGER.warn("map rules unreadable for {}", id, e);
@@ -87,6 +105,8 @@ public final class MapRules {
         m.id = id;
         if (m.name == null || m.name.isEmpty()) m.name = id;
         if (m.modes == null) m.modes = new ArrayList<>();
+        if (m.startRed == null) m.startRed = new ArrayList<>();
+        if (m.startBlue == null) m.startBlue = new ArrayList<>();
         if (m.red == null) m.red = new ArrayList<>();
         if (m.blue == null) m.blue = new ArrayList<>();
         if (m.ffa == null) m.ffa = new ArrayList<>();

@@ -12,6 +12,19 @@ import java.util.Random;
 /** Picks a map for the quick buttons (downloads the maps first when none are installed). */
 public final class MapFlow {
     private static final Random RNG = new Random();
+    private static String wantId;
+
+    /** quick match on the map the player chose in the setup screen (null = random) */
+    public static void quick(Screen from, OfflineTest.Kind kind, String mapId) {
+        wantId = mapId;
+        go(from, kind, false);
+    }
+
+    public static List<MapInfo> multiplayerMaps() {
+        List<MapInfo> mp = new ArrayList<>();
+        for (MapInfo m : MapLibrary.list()) if (m.type().equals("multiplayer")) mp.add(m);
+        return mp;
+    }
 
     private MapFlow() {}
 
@@ -72,6 +85,10 @@ public final class MapFlow {
             }
         } else {
             m = mp.get(RNG.nextInt(mp.size()));
+            if (wantId != null) {
+                for (MapInfo c : mp) if (c.id().equalsIgnoreCase(wantId) || c.name().equalsIgnoreCase(wantId)) m = c;
+            }
+            wantId = null;
         }
         return new MapPrepScreen(from, m, kind);
     }
