@@ -1,6 +1,21 @@
 # Handoff between chat 1 and chat 2 (keep it SHORT, newest on top)
 Both work on branch `modes` (folder `modes/`). Movement/animation stays on branch `v21` (do not touch). Pull before you push.
 
+## CHAT REGISTRY
+- chat 1/2: v18-v29 movement/animation line (branch v21) and early modes work.
+- chat 3: modes branch 0.1-0.7.1 (hub, lobby, match engine, maps, pack builds).
+- **chat 4 (registered 2026-12-21, finisher chat)**: DONE: 0.8.0 (5-slot match hotbar, noon light, no revive/chute), pack crash fix (removed Sounds/MRU/AmbientSounds/CreativeCore), 0.9.0 (map downloader, quick/private buttons, 3D skin preview). User tested 0.9.0: loadout screen/bots/maps flow felt broken or empty.
+
+## CHAT 4 TODO (user's latest prompt, 2026-12-21 night) - work through in this order, tick off in PROGRESS.md
+1. Home menu ONLY: MULTIPLAYER, BATTLE ROYALE, RESURGENCE, PRIVATE MP, LOADOUTS, EXIT. Remove all other nonsense (play maps, training, singleplayer, settings, skin button). Pro-looking UI (Roblox/CoD style): banners, cards, map thumbnails, proper layout.
+2. LOADOUTS from home: full editor for all weapons, gun customizing, attachments, skins, per loadout. 10 default loadouts pre-equipped with different gun/weapon combos, fully editable. User picks ONE default loadout used on load. Class-one weapons were not visible: fix.
+3. Match start: 10 s countdown; in the first 5 s a CoD-style loadout selection menu appears so the player can switch loadout.
+4. Quick match: player still selects the MODE. Private MP: select map + mode + everything.
+5. Bots must be registered as players: team assignment, correct spawn/respawn, frozen first 10 s like the player, hostile to the other team, attack enemy team players.
+6. HUD: real health BAR, remove hunger (add something else later). Minimap (xearons-style): enemies red dot, teammates blue dot, also red/blue dot above heads, name tag only when aimed at.
+7. Skin preview showed a CHILD model: cause = AgeableListModel.young defaults true, set young=false (SkinCard.renderBig).
+8. Play maps screen was weird (removed with 1).
+
 ## chat 4 v0.9.0 (offline test + unlocked hub) - compiles on CI, untested in game
 - Hub: LOADOUT/GUNSMITH now opens mwloadout CustomizationsScreen (reflection, OfflineTest.openLoadout). From the title screen it opens a map first and shows the screen once you spawn.
 - QUICK PLAY = random MP map, auto `match on / join / start`, then 3+3 `taczcsbot spawn red|blue` bots (OfflineTest). PRIVATE MATCH = pick map, lobby on+joined, you start it from pause > MATCH. FRIENDS = LAN how-to screen.
