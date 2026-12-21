@@ -65,6 +65,7 @@ public final class Lobby {
         int kills, deaths;
         boolean dead;
         long respawnAt, protectUntil;
+        double px, py, pz;
     }
 
     private static final Random RNG = new Random();
@@ -78,6 +79,83 @@ public final class Lobby {
     private static long now;
     private static int countdown, warmupLeft, timeLeft, endLeft, hillIdx, hillLeft;
     private static boolean warnedNoSpawns;
+
+    private static final class B {
+        UUID id;
+        int team, kills, deaths;
+        String name;
+    }
+
+    private static final Map<UUID, B> bots = new LinkedHashMap<>();
+    private static final List<long[]> botQueue = new ArrayList<>();
+
+    private static int botCount(int t) {
+        int n = 0;
+        for (B b : bots.values()) if (b.team == t) n++;
+        return n;
+    }
+
+    private static ServerPlayer firstHuman(MinecraftServer s) {
+        for (P p : players.values()) {
+            ServerPlayer sp = s.getPlayerList().getPlayer(p.id);
+            if (sp != null) return sp;
+        }
+        return null;
+    }
+
+    private static void spawnBot(MinecraftServer s, ServerPlayer exec, int team) {
+        P fake = new P();
+        fake.team = team;
+        MapRules.Pt pt = pickSpawn(s, fake);
+        Entity b = Bots.spawn(s, exec, team, pt.x, pt.y, pt.z, pt.yaw, warmupLeft > 0);
+        if (b == null) return;
+        B x = new B();
+        x.id = b.getUUID();
+        x.team = team;
+        x.name = b.getName().getString();
+        bots.put(x.id, x);
+        TeamBoard.set(s, b, team);
+    }
+
+    private static void fillBots(MinecraftServer s) {
+        int total = LobbyConfig.get().botTotal;
+        if (!mode.teams || total <= 0) return;
+        ServerPlayer exec = firstHuman(s);
+        if (exec == null) return;
+        int want = Math.min(total, rules.maxPlayers) - players.size() - bots.size();
+        for (int i = 0; i < want; i++) {
+            int team = teamCount(0) + botCount(0) <= teamCount(1) + botCount(1) ? 0 : 1;
+            spawnBot(s, exec, team);
+        }
+        if (want > 0 && bots.isEmpty()) say("§eNo bots could be spawned (taczcsbot missing?).");
+    }
+
+    private static void clearBots(MinecraftServer s) {
+        Bots.discardAll(s, bots.keySet());
+        bots.clear();
+        botQueue.clear();
+    }
+
+    private static void joinTeam(MinecraftServer s, P p) {
+        ServerPlayer sp = s.getPlayerList().getPlayer(p.id);
+        if (sp == null) return;
+        if (mode.teams && p.team >= 0) {
+            TeamBoard.set(s, sp, p.team);
+            Bots.setPlayerTeam(s, sp, p.team);
+        }
+    }
+
+    private static void leaveTeam(MinecraftServer s, ServerPlayer sp) {
+        TeamBoard.clear(s, sp);
+        Bots.setPlayerTeam(s, sp, -1);
+    }
+
+    /** a player picked a class (pick screen): set it as default and equip now. */
+    public static void pick(ServerPlayer sp, int idx) {
+        if (!players.containsKey(sp.getUUID())) return;
+        LoadoutCompat.select(sp, idx);
+        HotbarSync.send(sp, true);
+    }
 
     private Lobby() {}
 
@@ -94,6 +172,7 @@ public final class Lobby {
         if (r.timeLimit < 30) r.timeLimit = 30;
         if (r.scoreLimit < 1) r.scoreLimit = 50;
         if (r.hillSeconds < 10) r.hillSeconds = 60;
+        if (LobbyConfig.get().botTotal > 0 && mode.teams) r.minPlayers = 1;
         rules = r;
     }
 
@@ -112,8 +191,12 @@ public final class Lobby {
         boolean wasLive = phase == Phase.LIVE;
         for (P p : players.values()) {
             ServerPlayer sp = s.getPlayerList().getPlayer(p.id);
-            if (sp != null) normal(sp);
+            if (sp != null) {
+                normal(sp);
+                leaveTeam(s, sp);
+            }
         }
+        clearBots(s);
         players.clear();
         phase = Phase.OFF;
         CodCompat.matchEnd();
@@ -158,6 +241,7 @@ public final class Lobby {
         MinecraftServer s = p.getServer();
         if (phase == Phase.LIVE && s != null) {
             x.team = mode.teams ? smallerTeam() : -1;
+            joinTeam(s, x);
             respawn(s, x);
         } else {
             toLobby(p);
@@ -183,7 +267,7 @@ public final class Lobby {
             phase = Phase.WAITING;
             return;
         }
-        if (mode.teams && (teamCount(0) == 0 || teamCount(1) == 0)) end(s, "not enough players");
+        if (mode.teams && (teamCount(0) + botCount(0) == 0 || teamCount(1) + botCount(1) == 0)) end(s, "not enough players");
     }
 
     public static String status() {
@@ -239,7 +323,17 @@ public final class Lobby {
         CodCompat.matchStart();
         MatchEnv.begin(s, "lobby");
         phase = Phase.LIVE;
-        for (P p : list) respawn(s, p);
+        for (P p : list) {
+            LoadoutCompat.ensure(s.getPlayerList().getPlayer(p.id) == null ? null : s.getPlayerList().getPlayer(p.id));
+            joinTeam(s, p);
+            respawn(s, p);
+        }
+        clearBots(s);
+        fillBots(s);
+        for (P p : list) {
+            ServerPlayer sp = s.getPlayerList().getPlayer(p.id);
+            if (sp != null) PickOpen.send(sp, Math.max(3, Math.min(5, LobbyConfig.get().warmup - 2)));
+        }
         say("§6MATCH START: §f" + mode + " §7on " + map.name + " - first to " + rules.scoreLimit
                 + (mode == Mode.FFA ? " kills" : " points") + " or " + fmt(rules.timeLimit));
     }
@@ -250,6 +344,7 @@ public final class Lobby {
         CodCompat.matchEnd();
         MatchEnv.end(s, "lobby");
         endLeft = LobbyConfig.get().endScreen;
+        Bots.freeze(s, bots.keySet(), true);
         int winTeam = -1;
         P top = null;
         if (mode.teams) {
@@ -285,6 +380,7 @@ public final class Lobby {
 
     private static void back(MinecraftServer s) {
         resetMap(s);
+        clearBots(s);
         LobbyConfig cfg = LobbyConfig.get();
         if (cfg.autoRotate) mode = nextMode();
         for (P p : players.values()) {
@@ -294,6 +390,7 @@ public final class Lobby {
             p.team = -1;
             ServerPlayer sp = s.getPlayerList().getPlayer(p.id);
             if (sp != null) {
+                leaveTeam(s, sp);
                 normal(sp);
                 toLobby(sp);
             }
@@ -338,6 +435,21 @@ public final class Lobby {
                     if (lp != null) {
                         CodCompat.noChute(lp);
                         lockHotbar(lp);
+                        if (warmupLeft > 0 && lp.distanceToSqr(p.px, p.py, p.pz) > 0.25) {
+                            lp.teleportTo(s.overworld(), p.px, p.py, p.pz, lp.getYRot(), lp.getXRot());
+                        }
+                    }
+                }
+            }
+            if (warmupLeft == 0 && !botQueue.isEmpty()) {
+                ServerPlayer ex = firstHuman(s);
+                if (ex != null) {
+                    for (int i = botQueue.size() - 1; i >= 0; i--) {
+                        long[] q = botQueue.get(i);
+                        if (now >= q[1]) {
+                            botQueue.remove(i);
+                            spawnBot(s, ex, (int) q[0]);
+                        }
                     }
                 }
             }
@@ -378,6 +490,7 @@ public final class Lobby {
         if (warmupLeft > 0) {
             warmupLeft--;
             if (warmupLeft == 0) {
+                Bots.freeze(s, bots.keySet(), false);
                 for (P p : players.values()) {
                     p.protectUntil = now + 40;
                     ServerPlayer sp = s.getPlayerList().getPlayer(p.id);
@@ -414,6 +527,15 @@ public final class Lobby {
             double dx = sp.getX() - h.x, dz = sp.getZ() - h.z;
             if (dx * dx + dz * dz <= h.r * h.r && Math.abs(sp.getY() - h.y) <= 8) {
                 if (p.team == 0) r++;
+                else b++;
+            }
+        }
+        for (B bb : bots.values()) {
+            Entity be = s.overworld().getEntity(bb.id);
+            if (be == null || !be.isAlive()) continue;
+            double dx = be.getX() - h.x, dz = be.getZ() - h.z;
+            if (dx * dx + dz * dz <= h.r * h.r && Math.abs(be.getY() - h.y) <= 8) {
+                if (bb.team == 0) r++;
                 else b++;
             }
         }
@@ -506,12 +628,16 @@ public final class Lobby {
         sp.fallDistance = 0;
         MapRules.Pt pt = pickSpawn(s, p);
         sp.teleportTo(s.overworld(), pt.x, pt.y, pt.z, pt.yaw, 0f);
+        p.px = pt.x;
+        p.py = pt.y;
+        p.pz = pt.z;
         equip(sp);
         HotbarSync.send(sp, true);
         lockHotbar(sp);
     }
 
     private static void equip(ServerPlayer sp) {
+        if (LoadoutCompat.apply(sp)) return;
         try {
             MinecraftServer s = sp.getServer();
             if (s == null) return;
@@ -551,6 +677,11 @@ public final class Lobby {
 
     @SubscribeEvent
     public static void onDeath(LivingDeathEvent e) {
+        if (phase == Phase.LIVE && !(e.getEntity() instanceof ServerPlayer) && bots.containsKey(e.getEntity().getUUID())) {
+            MinecraftServer bs = e.getEntity().getServer();
+            if (bs != null) botDied(bs, e);
+            return;
+        }
         if (phase != Phase.LIVE || !(e.getEntity() instanceof ServerPlayer victim)) return;
         P pv = players.get(victim.getUUID());
         if (pv == null) return;
@@ -564,6 +695,7 @@ public final class Lobby {
         pv.deaths++;
         pv.respawnAt = now + Math.max(1, rules.respawn) * 20L;
         victim.setGameMode(GameType.SPECTATOR);
+        if (Bots.isBot(e.getSource().getEntity())) creditKill(s, e.getSource().getEntity(), pv.team);
         Entity k = e.getSource().getEntity();
         if (k instanceof ServerPlayer kp && kp != victim) {
             P pk = players.get(kp.getUUID());
@@ -576,7 +708,51 @@ public final class Lobby {
         }
     }
 
+    private static void botDied(MinecraftServer s, LivingDeathEvent e) {
+        B vb = bots.remove(e.getEntity().getUUID());
+        if (vb == null) return;
+        vb.deaths++;
+        TeamBoard.clear(s, e.getEntity());
+        creditKill(s, e.getSource().getEntity(), vb.team);
+        botQueue.add(new long[]{vb.team, now + Math.max(1, rules.respawn) * 20L});
+    }
+
+    private static void creditKill(MinecraftServer s, Entity killer, int victimTeam) {
+        if (killer instanceof ServerPlayer kp) {
+            P pk = players.get(kp.getUUID());
+            if (pk != null && !(mode.teams && pk.team == victimTeam)) {
+                pk.kills++;
+                kp.displayClientMessage(Component.literal("§a+1 kill"), true);
+                if (mode == Mode.TDM) addScore(s, pk.team, 1);
+            }
+        } else if (Bots.isBot(killer)) {
+            B kb = bots.get(killer.getUUID());
+            if (kb != null && kb.team != victimTeam) {
+                kb.kills++;
+                if (mode == Mode.TDM) addScore(s, kb.team, 1);
+            }
+        }
+    }
+
+    private static boolean botBlocked(LivingEntity victim, DamageSource src) {
+        if (src.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return false;
+        if (phase != Phase.LIVE || warmupLeft > 0) return true;
+        B bv = bots.get(victim.getUUID());
+        Entity a = src.getEntity();
+        if (bv == null || a == null) return false;
+        if (a instanceof ServerPlayer ap) {
+            P pa = players.get(ap.getUUID());
+            return pa != null && mode.teams && pa.team == bv.team;
+        }
+        if (Bots.isBot(a)) {
+            B ba = bots.get(a.getUUID());
+            return ba != null && ba.team == bv.team;
+        }
+        return false;
+    }
+
     private static boolean blocked(LivingEntity victim, DamageSource src) {
+        if (phase != Phase.OFF && !(victim instanceof ServerPlayer) && bots.containsKey(victim.getUUID())) return botBlocked(victim, src);
         if (phase == Phase.OFF || !(victim instanceof ServerPlayer v)) return false;
         P pv = players.get(v.getUUID());
         if (pv == null || src.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return false;
@@ -619,6 +795,9 @@ public final class Lobby {
         CodCompat.matchEnd();
         phase = Phase.OFF;
         players.clear();
+        bots.clear();
+        botQueue.clear();
+        LoadoutCompat.forgetScan();
         map = null;
         MapRules.forget();
         LobbyConfig.reload();
@@ -633,7 +812,7 @@ public final class Lobby {
     }
 
     private static int smallerTeam() {
-        return teamCount(0) <= teamCount(1) ? 0 : 1;
+        return teamCount(0) + botCount(0) <= teamCount(1) + botCount(1) ? 0 : 1;
     }
 
     private static String fmt(int sec) {

@@ -50,6 +50,12 @@ public final class LobbyCommands {
                 .then(Commands.literal("mode").requires(OP)
                         .then(Commands.argument("mode", StringArgumentType.word()).suggests(modeSug)
                                 .executes(c -> out(c, Lobby.setMode(c.getSource().getServer(), StringArgumentType.getString(c, "mode"))))))
+                .then(Commands.literal("bots").requires(OP)
+                        .then(Commands.argument("total", IntegerArgumentType.integer(0, 24))
+                                .executes(c -> {
+                                    LobbyConfig.get().botTotal = IntegerArgumentType.getInteger(c, "total");
+                                    return out(c, "Bots fill team matches up to " + LobbyConfig.get().botTotal + " players in total (0 = no bots). Applies from the next match.");
+                                })))
                 .then(Commands.literal("reload").requires(OP).executes(c -> {
                     LobbyConfig.reload();
                     MapRules.forget();

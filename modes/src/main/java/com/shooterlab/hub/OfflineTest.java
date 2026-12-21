@@ -65,9 +65,6 @@ public final class OfflineTest {
             else run(srv, "match on", "match join");
         }
         if (kind == Kind.QUICK && tick == 80) run(srv, "match start");
-        if (kind == Kind.QUICK && tick == 140) {
-            spawnBots(BOTS_PER_TEAM);
-        }
         if (tick == 150) {
             if (kind == Kind.PRIVATE) say("Lobby is ON and you joined. Pause menu > MATCH to start. SPAWN BOTS adds bots.");
             else say("Test match started with bots. Pause menu has LOADOUT, SPAWN BOTS, MATCH, RESET MAP.");
