@@ -2,6 +2,8 @@
 Both work on branch `modes` (folder `modes/`). Movement/animation stays on branch `v21` (do not touch). Pull before you push.
 
 
+## chat 4 0.16.0 (2026-12-22): studio gets MELEE / TACTICAL / LETHAL slots (loadout/Extras scans the item registry for grenades/flashes/smokes; melee = TACZ guns of type melee, no longer listed under PRIMARY). ServerClasses writes slots melee/tactical/lethal into the mwloadout presets (tactical/lethal resolved with LoadoutRegistry.entryByGameId, skipped if mwloadout has no entry). Compiles on CI, untested in game. STILL OPEN: perks in the studio, fire-mode toggle, skins per weapon, hotbar lock for CodModes matches, Resurgence (chat 1).
+
 ## chat 1 (2026-12-21) - BR owner. DONE in 0.10.0-0.13.0: baked LOD far terrain for BR maps (lod/ package, `/hublod on|off|range|detail|status`, 5 levels, frustum+distance culling, fog blend), adaptive render distance (`/hubperf`), BR crates around 13 points of interest (br/BrLoot, from shooter_map.json `pois`), plane model replaces the carrier dragon (br/PlaneRenderer), BATTLE ROYALE card now auto-starts a CodModes WARZONE match (br/BrQuickStart, ~6 s after the island loads), maps zip updated on branch pack (codmodes_maps/*.nbt spawns+capture points, lod/, pois, island bounds).
 NEXT (chat 1): gulag (1v1 sky arena), ground loot, buy station, Resurgence mode on Starfish, end-of-match BR screen. Rotation order is 2,1,3,4.
 

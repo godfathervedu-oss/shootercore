@@ -24,7 +24,12 @@ public class LoadoutStudioScreen extends Screen {
 
     private final Screen parent;
     private int cls;
-    private boolean primary = true;
+    private int slot; // 0 primary, 1 secondary, 2 melee, 3 tactical, 4 lethal
+    private static final String[] SLOT_NAMES = {"PRIMARY", "SECONDARY", "MELEE", "TACTICAL", "LETHAL"};
+
+    private boolean gunSlot() {
+        return slot <= 2;
+    }
     private String cat = "ALL";
     private int scroll;
     private String attSlot;
@@ -45,14 +50,19 @@ public class LoadoutStudioScreen extends Screen {
 
     private ClassStore.Sel sel() {
         ClassStore.Cls c = ClassStore.get().classes.get(cls);
-        return primary ? c.primary : c.secondary;
+        return slot == 0 ? c.primary : slot == 1 ? c.secondary : c.melee;
     }
 
     private List<Tacz.Gun> pool() {
         List<Tacz.Gun> out = new ArrayList<>();
         for (Tacz.Gun g : Tacz.guns()) {
             boolean pistolish = g.category().equals("PISTOL") || g.category().equals("LAUNCHER");
-            if (primary == pistolish) continue;
+            if (slot == 2) {
+                if (!g.category().equals("MELEE")) continue;
+            } else {
+                if (g.category().equals("MELEE")) continue;
+                if ((slot == 0) == pistolish) continue;
+            }
             if (!cat.equals("ALL") && !g.category().equals(cat)) continue;
             out.add(g);
         }
@@ -60,6 +70,11 @@ public class LoadoutStudioScreen extends Screen {
     }
 
     private void refresh() {
+        if (!gunSlot()) {
+            ClassStore.Cls cc = ClassStore.get().classes.get(cls);
+            preview = Extras.stack(slot == 3 ? cc.tactical : cc.lethal);
+            return;
+        }
         ClassStore.Sel s = sel();
         preview = s.gun.isEmpty() ? ItemStack.EMPTY : Tacz.gunStack(new net.minecraft.resources.ResourceLocation(s.gun), s.att);
     }
@@ -88,34 +103,32 @@ public class LoadoutStudioScreen extends Screen {
             }));
         }
         addRenderableWidget(new FlatButton(W - 66, 6, 58, 16, Component.literal("BACK"), "", b -> onClose()));
-        // slot switch
+        // slot switch (vertical list on the left)
         int lw = Math.max(90, (int) (W * 0.2));
-        addRenderableWidget(new FlatButton(8, 46, lw / 2 - 2, 18, Component.literal("PRIMARY"), primary ? "<" : "", b -> {
-            primary = true;
-            attSlot = null;
-            variants = false;
-            cat = "ALL";
-            scroll = 0;
-            rebuildWidgets();
-        }));
-        addRenderableWidget(new FlatButton(8 + lw / 2, 46, lw / 2 - 2, 18, Component.literal("SECONDARY"), !primary ? "<" : "", b -> {
-            primary = false;
-            attSlot = null;
-            variants = false;
-            cat = "ALL";
-            scroll = 0;
-            rebuildWidgets();
-        }));
+        for (int i = 0; i < 5; i++) {
+            final int si = i;
+            addRenderableWidget(new FlatButton(8, 46 + i * 20, lw, 18, Component.literal(SLOT_NAMES[i]), slot == i ? "<" : "", b -> {
+                slot = si;
+                attSlot = null;
+                variants = false;
+                cat = "ALL";
+                scroll = 0;
+                rebuildWidgets();
+            }));
+        }
         // right panel
         rightW = Math.max(130, (int) (W * 0.34));
         rightX = W - rightW - 8;
         int y = 46;
-        if (attSlot == null && !variants) {
+        if (!gunSlot()) {
+            addRenderableWidget(new FlatButton(rightX, y, rightW, 16, Component.literal(SLOT_NAMES[slot] + " - pick one"), "", b -> {}));
+            y += 20;
+        } else if (attSlot == null && !variants) {
             List<String> cats = new ArrayList<>();
             cats.add("ALL");
             for (String c : Tacz.CATS) {
                 boolean pistolish = c.equals("PISTOL") || c.equals("LAUNCHER");
-                if (primary != pistolish) cats.add(c);
+                if (slot != 2 && (slot == 0) != pistolish) cats.add(c);
             }
             int cw = Math.max(34, (rightW - gap * (cats.size() - 1)) / cats.size());
             for (int i = 0; i < cats.size(); i++) {
@@ -145,8 +158,29 @@ public class LoadoutStudioScreen extends Screen {
         List<String> labels = new ArrayList<>();
         List<String> hints = new ArrayList<>();
         List<ItemStack> stacks = new ArrayList<>();
-        ClassStore.Sel s = sel();
-        if (attSlot != null && !s.gun.isEmpty()) {
+        ClassStore.Sel s = gunSlot() ? sel() : new ClassStore.Sel();
+        if (!gunSlot()) {
+            ClassStore.Cls cc = ClassStore.get().classes.get(cls);
+            String curId = slot == 3 ? cc.tactical : cc.lethal;
+            labels.add("NONE (default kit)");
+            hints.add(curId.isEmpty() ? "ON" : "");
+            stacks.add(ItemStack.EMPTY);
+            actions.add(() -> {
+                if (slot == 3) cc.tactical = "";
+                else cc.lethal = "";
+                rebuildWidgets();
+            });
+            for (Extras.Item2 it : Extras.list(slot == 4)) {
+                labels.add(it.name());
+                hints.add(it.id().equals(curId) ? "ON" : "");
+                stacks.add(it.stack());
+                actions.add(() -> {
+                    if (slot == 3) cc.tactical = it.id();
+                    else cc.lethal = it.id();
+                    rebuildWidgets();
+                });
+            }
+        } else if (attSlot != null && !s.gun.isEmpty()) {
             var rid = new net.minecraft.resources.ResourceLocation(s.gun);
             labels.add("NONE");
             hints.add(s.att.containsKey(attSlot) ? "" : "ON");
@@ -215,7 +249,7 @@ public class LoadoutStudioScreen extends Screen {
         }));
         // centre: attachment slots + blueprints
         int cx0 = 8 + lw + 8, cw = rightX - 8 - cx0;
-        if (!s.gun.isEmpty()) {
+        if (gunSlot() && !s.gun.isEmpty()) {
             var rid = new net.minecraft.resources.ResourceLocation(s.gun);
             List<String> slots = Tacz.slotsOf(rid);
             int bw = Math.max(70, (cw - gap * 2) / 3), by = H - 34 - 2 * 20 - 4;
@@ -249,8 +283,11 @@ public class LoadoutStudioScreen extends Screen {
         }));
         addRenderableWidget(new FlatButton(8 + bw3 + gap, H - 28, bw3, 22, Component.literal("SAVE"), "", b -> persist("Saved")));
         addRenderableWidget(new FlatButton(8 + 2 * (bw3 + gap), H - 28, bw3, 22, Component.literal("CLEAR SLOT"), "", b -> {
-            s.gun = "";
-            s.att.clear();
+            if (gunSlot()) {
+                s.gun = "";
+                s.att.clear();
+            } else if (slot == 3) ClassStore.get().classes.get(cls).tactical = "";
+            else ClassStore.get().classes.get(cls).lethal = "";
             rebuildWidgets();
         }));
     }
@@ -288,17 +325,21 @@ public class LoadoutStudioScreen extends Screen {
         g.drawString(font, "CLASS " + (cls + 1) + (ClassStore.get().active == cls ? "  (equipped)" : ""), 70, 8, Theme.TEXT_DIM, false);
         int lw = Math.max(90, (int) (width * 0.2));
         // character
-        float scale = Math.max(2f, Math.min(4.5f, (height - 160) / 32f));
-        int ccx = 8 + lw / 2, ctop = 70;
+        float scale = Math.max(1.6f, Math.min(4.5f, (height - 190) / 32f));
+        int ccx = 8 + lw / 2, ctop = 150;
         SkinCard.renderEquippedBig(g, ccx, ctop, scale, time + pt);
         g.drawCenteredString(font, Minecraft.getInstance().getUser().getName(), ccx, (int) (ctop + 32 * scale + 4), Theme.TEXT);
         // weapon
         int cx0 = 8 + lw + 8, cw = rightX - 8 - cx0;
-        ClassStore.Sel s = sel();
-        String title = s.gun.isEmpty() ? "EMPTY " + (primary ? "PRIMARY" : "SECONDARY") : (Tacz.gun(s.gun) == null ? s.gun : Tacz.gun(s.gun).name());
+        ClassStore.Sel s = gunSlot() ? sel() : new ClassStore.Sel();
+        ClassStore.Cls cc = ClassStore.get().classes.get(cls);
+        String itemId = slot == 3 ? cc.tactical : cc.lethal;
+        String title = !gunSlot()
+                ? (itemId.isEmpty() ? SLOT_NAMES[slot] + ": default kit" : Extras.name(itemId))
+                : s.gun.isEmpty() ? "EMPTY " + SLOT_NAMES[slot] : (Tacz.gun(s.gun) == null ? s.gun : Tacz.gun(s.gun).name());
         g.drawCenteredString(font, title, cx0 + cw / 2, 48, Theme.TEXT);
         int sw = Math.min(86, cw / 3);
-        if (!s.gun.isEmpty()) {
+        if (gunSlot() && !s.gun.isEmpty()) {
             int[] st = Tacz.stats(new net.minecraft.resources.ResourceLocation(s.gun));
             String[] lab = {"DAMAGE", "FIRE RATE", "RANGE", "ACCURACY", "MOBILITY"};
             if (st != null) {
@@ -322,7 +363,7 @@ public class LoadoutStudioScreen extends Screen {
             g.renderItem(preview, 0, 0);
             g.pose().popPose();
         } else {
-            g.drawCenteredString(font, "Pick a weapon from the list", cx0 + cw / 2, 90, Theme.TEXT_DIM);
+            g.drawCenteredString(font, gunSlot() ? "Pick a weapon from the list" : "Pick one from the list (or keep the default kit)", cx0 + cw / 2, 90, Theme.TEXT_DIM);
         }
         super.render(g, mx, my, pt);
         for (Icon ic : icons) g.renderItem(ic.stack(), ic.x(), ic.y());
