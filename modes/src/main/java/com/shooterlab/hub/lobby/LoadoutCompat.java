@@ -18,20 +18,20 @@ final class LoadoutCompat {
 
     private LoadoutCompat() {}
 
-    private static Object manager() throws Exception {
+    static Object manager() throws Exception {
         return Class.forName(PM).getMethod("get").invoke(null);
     }
 
-    private static Object profile(UUID id) throws Exception {
+    static Object profile(UUID id) throws Exception {
         return Class.forName(PM).getMethod("profile", UUID.class).invoke(manager(), id);
     }
 
     @SuppressWarnings("unchecked")
-    private static List<Object> presets(Object profile) throws Exception {
+    static List<Object> presets(Object profile) throws Exception {
         return (List<Object>) profile.getClass().getField("presets").get(profile);
     }
 
-    private static void save(UUID id) {
+    static void save(UUID id) {
         try {
             Class.forName(PM).getMethod("save", UUID.class).invoke(manager(), id);
         } catch (Throwable ignored) {

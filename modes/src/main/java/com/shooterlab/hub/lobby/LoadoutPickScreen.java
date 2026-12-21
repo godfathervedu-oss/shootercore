@@ -25,6 +25,7 @@ public class LoadoutPickScreen extends Screen {
     }
 
     static void open(PickOpen m) {
+        ClassesSync.pushFromClient();
         Minecraft.getInstance().setScreen(new LoadoutPickScreen(m));
     }
 

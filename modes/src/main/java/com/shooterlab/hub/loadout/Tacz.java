@@ -1,0 +1,191 @@
+package com.shooterlab.hub.loadout;
+
+import com.shooterlab.hub.ShooterHub;
+import net.minecraft.client.resources.language.I18n;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.ItemStack;
+
+import java.lang.reflect.Method;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+
+/** Client side access to TACZ guns and attachments (reflection, works on the title screen, no world needed). */
+public final class Tacz {
+    public record Gun(ResourceLocation id, String name, String category, String group) {}
+
+    public record Att(ResourceLocation id, String name, String slot, ItemStack stack) {}
+
+    public static final List<String> CATS = List.of("AR", "SMG", "LMG", "SNIPER", "SHOTGUN", "PISTOL", "LAUNCHER");
+    public static final List<String> SLOTS = List.of("SCOPE", "MUZZLE", "GRIP", "STOCK", "LASER", "EXTENDED_MAG");
+
+    private static List<Gun> guns;
+    private static List<Att> atts;
+    private static final Map<ResourceLocation, ItemStack> iconCache = new HashMap<>();
+    private static final Map<String, List<Att>> attCache = new HashMap<>();
+
+    private Tacz() {}
+
+    private static String category(String type) {
+        return switch (type.toLowerCase(Locale.ROOT)) {
+            case "rifle" -> "AR";
+            case "smg" -> "SMG";
+            case "mg" -> "LMG";
+            case "sniper" -> "SNIPER";
+            case "shotgun" -> "SHOTGUN";
+            case "pistol" -> "PISTOL";
+            case "rpg" -> "LAUNCHER";
+            default -> type.toUpperCase(Locale.ROOT);
+        };
+    }
+
+    private static String pretty(ResourceLocation id) {
+        String p = id.getPath().replace('_', ' ');
+        return p.isEmpty() ? p : Character.toUpperCase(p.charAt(0)) + p.substring(1);
+    }
+
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static synchronized List<Gun> guns() {
+        if (guns != null && !guns.isEmpty()) return guns;
+        List<Gun> out = new ArrayList<>();
+        try {
+            Class<?> api = Class.forName("com.tacz.guns.api.TimelessAPI");
+            Set<Map.Entry<ResourceLocation, Object>> set = (Set) api.getMethod("getAllClientGunIndex").invoke(null);
+            for (Map.Entry<ResourceLocation, Object> e : set) {
+                Object idx = e.getValue();
+                String type = String.valueOf(idx.getClass().getMethod("getType").invoke(idx));
+                String name = I18n.get(String.valueOf(idx.getClass().getMethod("getName").invoke(idx)));
+                if (name == null || name.isEmpty() || name.startsWith("tacz.") || name.contains(".name")) name = pretty(e.getKey());
+                String group = name.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]", "");
+                out.add(new Gun(e.getKey(), name, category(type), group));
+            }
+        } catch (Throwable t) {
+            ShooterHub.LOGGER.warn("TACZ gun list failed", t);
+        }
+        out.sort(Comparator.comparingInt((Gun g) -> CATS.indexOf(g.category()) < 0 ? 99 : CATS.indexOf(g.category()))
+                .thenComparing(Gun::name, String.CASE_INSENSITIVE_ORDER)
+                .thenComparing(g -> g.id().getNamespace().equals("tacz") ? 0 : 1)
+                .thenComparing(g -> g.id().toString()));
+        guns = out;
+        return out;
+    }
+
+    /** gun groups: same display name = same weapon from different packs (blueprints). The first entry is the default. */
+    public static Map<String, List<Gun>> groups(List<Gun> in) {
+        Map<String, List<Gun>> m = new LinkedHashMap<>();
+        for (Gun g : in) m.computeIfAbsent(g.group(), k -> new ArrayList<>()).add(g);
+        return m;
+    }
+
+    public static Gun gun(String id) {
+        for (Gun g : guns()) if (g.id().toString().equals(id)) return g;
+        return null;
+    }
+
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static ItemStack gunStack(ResourceLocation id, Map<String, String> att) {
+        try {
+            Class<?> gb = Class.forName("com.tacz.guns.api.item.builder.GunItemBuilder");
+            Object b = gb.getMethod("create").invoke(null);
+            b = gb.getMethod("setId", ResourceLocation.class).invoke(b, id);
+            Class<?> at = Class.forName("com.tacz.guns.api.item.attachment.AttachmentType");
+            Method put = gb.getMethod("putAttachment", at, ResourceLocation.class);
+            for (Map.Entry<String, String> e : att.entrySet()) {
+                if (e.getKey().startsWith("__")) continue;
+                try {
+                    b = put.invoke(b, Enum.valueOf((Class) at, e.getKey()), new ResourceLocation(e.getValue()));
+                } catch (Throwable ignored) {
+                }
+            }
+            return (ItemStack) gb.getMethod("forceBuild").invoke(b);
+        } catch (Throwable t) {
+            return ItemStack.EMPTY;
+        }
+    }
+
+    public static ItemStack icon(ResourceLocation id) {
+        return iconCache.computeIfAbsent(id, k -> gunStack(k, Map.of()));
+    }
+
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private static synchronized List<Att> allAtts() {
+        if (atts != null && !atts.isEmpty()) return atts;
+        List<Att> out = new ArrayList<>();
+        try {
+            Class<?> api = Class.forName("com.tacz.guns.api.TimelessAPI");
+            Class<?> ab = Class.forName("com.tacz.guns.api.item.builder.AttachmentItemBuilder");
+            Class<?> ia = Class.forName("com.tacz.guns.api.item.IAttachment");
+            Set<Map.Entry<ResourceLocation, Object>> set = (Set) api.getMethod("getAllClientAttachmentIndex").invoke(null);
+            for (Map.Entry<ResourceLocation, Object> e : set) {
+                try {
+                    Object b = ab.getMethod("create").invoke(null);
+                    b = ab.getMethod("setId", ResourceLocation.class).invoke(b, e.getKey());
+                    ItemStack st = (ItemStack) ab.getMethod("build").invoke(b);
+                    Object iatt = ia.getMethod("getIAttachmentOrNull", ItemStack.class).invoke(null, st);
+                    if (iatt == null) continue;
+                    Object type = ia.getMethod("getType", ItemStack.class).invoke(iatt, st);
+                    Object idx = e.getValue();
+                    String name = I18n.get(String.valueOf(idx.getClass().getMethod("getName").invoke(idx)));
+                    if (name == null || name.startsWith("tacz.") || name.contains(".name")) name = pretty(e.getKey());
+                    out.add(new Att(e.getKey(), name, ((Enum) type).name(), st));
+                } catch (Throwable ignored) {
+                }
+            }
+        } catch (Throwable t) {
+            ShooterHub.LOGGER.warn("TACZ attachment list failed", t);
+        }
+        out.sort(Comparator.comparing(Att::name, String.CASE_INSENSITIVE_ORDER));
+        atts = out;
+        return out;
+    }
+
+    private static Object igun(ItemStack gun) throws Exception {
+        return Class.forName("com.tacz.guns.api.item.IGun").getMethod("getIGunOrNull", ItemStack.class).invoke(null, gun);
+    }
+
+    /** attachment slots this gun accepts */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static List<String> slotsOf(ResourceLocation gunId) {
+        List<String> out = new ArrayList<>();
+        try {
+            ItemStack gun = gunStack(gunId, Map.of());
+            Object ig = igun(gun);
+            Class<?> at = Class.forName("com.tacz.guns.api.item.attachment.AttachmentType");
+            Method m = Class.forName("com.tacz.guns.api.item.IGun").getMethod("allowAttachmentType", ItemStack.class, at);
+            for (String s : SLOTS) {
+                if ((boolean) m.invoke(ig, gun, Enum.valueOf((Class) at, s))) out.add(s);
+            }
+        } catch (Throwable t) {
+            ShooterHub.LOGGER.debug("slotsOf failed", t);
+        }
+        return out;
+    }
+
+    /** attachments that fit this gun in the given slot */
+    public static List<Att> attachments(ResourceLocation gunId, String slot) {
+        return attCache.computeIfAbsent(gunId + "|" + slot, k -> {
+            List<Att> out = new ArrayList<>();
+            try {
+                ItemStack gun = gunStack(gunId, Map.of());
+                Object ig = igun(gun);
+                Method allow = Class.forName("com.tacz.guns.api.item.IGun").getMethod("allowAttachment", ItemStack.class, ItemStack.class);
+                for (Att a : allAtts()) {
+                    if (a.slot().equals(slot) && (boolean) allow.invoke(ig, gun, a.stack())) out.add(a);
+                }
+            } catch (Throwable t) {
+                ShooterHub.LOGGER.debug("attachments failed", t);
+            }
+            return out;
+        });
+    }
+
+    public static String attName(String id) {
+        for (Att a : allAtts()) if (a.id().toString().equals(id)) return a.name();
+        return id;
+    }
+}

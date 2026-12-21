@@ -39,6 +39,8 @@ public final class SkinNet {
                 com.shooterlab.hub.border.BorderSync::decode, com.shooterlab.hub.border.BorderSync::handle, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
         CHANNEL.registerMessage(id++, com.shooterlab.hub.lobby.PickOpen.class, com.shooterlab.hub.lobby.PickOpen::encode,
                 com.shooterlab.hub.lobby.PickOpen::decode, com.shooterlab.hub.lobby.PickOpen::handle, Optional.of(NetworkDirection.PLAY_TO_CLIENT));
+        CHANNEL.registerMessage(id++, com.shooterlab.hub.lobby.ClassesSync.class, com.shooterlab.hub.lobby.ClassesSync::encode,
+                com.shooterlab.hub.lobby.ClassesSync::decode, com.shooterlab.hub.lobby.ClassesSync::handle, Optional.of(NetworkDirection.PLAY_TO_SERVER));
         CHANNEL.registerMessage(id++, com.shooterlab.hub.lobby.PickChoose.class, com.shooterlab.hub.lobby.PickChoose::encode,
                 com.shooterlab.hub.lobby.PickChoose::decode, com.shooterlab.hub.lobby.PickChoose::handle, Optional.of(NetworkDirection.PLAY_TO_SERVER));
         CHANNEL.registerMessage(id++, com.shooterlab.hub.lobby.HotbarSync.class, com.shooterlab.hub.lobby.HotbarSync::encode,

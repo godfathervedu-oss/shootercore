@@ -44,7 +44,7 @@ public class HubScreen extends Screen {
                 b -> mc.setScreen(new MapSelectScreen(this, OfflineTest.Kind.PRIVATE))));
         y0 += ch + gap;
         addRenderableWidget(new HomeCard(x1, y0, cw, ch, "LOADOUTS", "Guns, attachments, perks", 0xFFFF7A3D,
-                b -> OfflineTest.loadoutFromHub(this)));
+                b -> mc.setScreen(new com.shooterlab.hub.loadout.LoadoutStudioScreen(this))));
         addRenderableWidget(new HomeCard(x2, y0, cw, ch, "EXIT", "Close the game", Theme.RED,
                 b -> mc.stop()));
     }
