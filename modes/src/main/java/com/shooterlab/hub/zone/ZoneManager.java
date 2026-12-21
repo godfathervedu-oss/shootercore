@@ -30,6 +30,11 @@ public final class ZoneManager {
 
     private ZoneManager() {}
 
+    public static int stage() { return stage; }
+    public static double circleX() { return cx; }
+    public static double circleZ() { return cz; }
+    public static double circleR() { return r; }
+
     public static boolean active() {
         return phase != IDLE;
     }
