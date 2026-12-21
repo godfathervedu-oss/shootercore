@@ -33,6 +33,10 @@ public final class MapBorder {
     private static boolean on;
     private static double centerX, centerZ, radius;
     private static String mapName = "", mapType = "";
+    private static final java.util.List<int[]> POIS = new java.util.ArrayList<>();
+
+    /** points of interest from shooter_map.json: {minX, maxX, minZ, maxZ, crates} */
+    public static java.util.List<int[]> pois() { return POIS; }
 
     private MapBorder() {}
 
@@ -63,6 +67,14 @@ public final class MapBorder {
             radius = o.get("radius").getAsDouble();
             mapName = o.has("name") ? o.get("name").getAsString() : "";
             mapType = o.has("type") ? o.get("type").getAsString() : "";
+            POIS.clear();
+            if (o.has("pois")) {
+                for (var el : o.getAsJsonArray("pois")) {
+                    JsonObject po = el.getAsJsonObject();
+                    JsonArray rc = po.getAsJsonArray("rect");
+                    POIS.add(new int[]{rc.get(0).getAsInt(), rc.get(2).getAsInt(), rc.get(1).getAsInt(), rc.get(3).getAsInt(), po.get("crates").getAsInt()});
+                }
+            }
             on = true;
             ShooterHub.LOGGER.info("map border loaded: {}", info());
         } catch (Exception ex) {
