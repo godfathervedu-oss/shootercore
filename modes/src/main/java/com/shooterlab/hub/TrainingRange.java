@@ -7,7 +7,6 @@ import java.io.IOException;
 import java.nio.file.DirectoryStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.List;
 import java.util.Locale;
 
 /** Opens the training range world: any save whose folder name contains "training" or "range". */
@@ -31,20 +30,19 @@ public final class TrainingRange {
     }
 
     public static void launch(Screen from) {
+        launch(from, OfflineTest.Kind.NONE);
+    }
+
+    public static void launch(Screen from, OfflineTest.Kind kind) {
         Minecraft mc = Minecraft.getInstance();
         String save = findSave();
         if (save == null) {
-            mc.setScreen(new InfoScreen(from, "TRAINING RANGE", List.of(
-                    "No training range map is installed yet.",
-                    "",
-                    "Put a map folder in the saves folder and name it with",
-                    "\"Training Range\" (any name containing training or range).",
-                    "The hub then opens it from here with one tap.",
-                    "",
-                    "Map ideas and links: modes/RESEARCH.md on branch modes.")));
+            // no dedicated range installed: use the smallest installed map (downloads the maps first if needed)
+            com.shooterlab.hub.maps.MapFlow.training(from, kind);
             return;
         }
         ShooterHub.LOGGER.info("opening training range save {}", save);
+        OfflineTest.arm(kind);
         mc.createWorldOpenFlows().loadLevel(from, save);
     }
 }

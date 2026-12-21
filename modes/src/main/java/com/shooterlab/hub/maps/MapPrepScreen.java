@@ -17,6 +17,7 @@ import java.util.concurrent.atomic.AtomicReference;
 public class MapPrepScreen extends Screen {
     private final Screen parent;
     private final MapInfo map;
+    private final com.shooterlab.hub.OfflineTest.Kind kind;
     private final AtomicLong copied = new AtomicLong();
     private final AtomicBoolean done = new AtomicBoolean();
     private final AtomicReference<String> error = new AtomicReference<>();
@@ -24,9 +25,14 @@ public class MapPrepScreen extends Screen {
     private boolean started;
 
     public MapPrepScreen(Screen parent, MapInfo map) {
+        this(parent, map, com.shooterlab.hub.OfflineTest.Kind.NONE);
+    }
+
+    public MapPrepScreen(Screen parent, MapInfo map, com.shooterlab.hub.OfflineTest.Kind kind) {
         super(Component.literal("PREPARING MAP"));
         this.parent = parent;
         this.map = map;
+        this.kind = kind;
     }
 
     @Override
@@ -53,6 +59,7 @@ public class MapPrepScreen extends Screen {
             minecraft.setScreen(new InfoScreen(parent, "MAP COPY FAILED", List.of(error.get(), "", "Check free storage space and try again.")));
         } else if (done.get()) {
             done.set(false);
+            com.shooterlab.hub.OfflineTest.arm(kind);
             minecraft.createWorldOpenFlows().loadLevel(parent, map.sessionName());
         }
     }

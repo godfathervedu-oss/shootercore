@@ -23,6 +23,12 @@ public class PauseHook {
             event.addListener(new FlatButton(4, s.height - 26, 130, 22, Component.literal("OPERATOR SKIN"), "",
                     b -> Minecraft.getInstance().setScreen(new SkinSelectorScreen(s))));
             addResetButton(event, s);
+            event.addListener(new FlatButton(4, s.height - 78, 130, 22, Component.literal("LOADOUT"), "",
+                    b -> {
+                        if (!OfflineTest.openLoadout(s)) b.setMessage(Component.literal("NOT AVAILABLE"));
+                    }));
+            event.addListener(new FlatButton(s.width - 134, s.height - 52, 130, 22, Component.literal("SPAWN BOTS"), "",
+                    b -> OfflineTest.spawnBots(OfflineTest.BOTS_PER_TEAM)));
             event.addListener(new FlatButton(s.width - 134, s.height - 26, 130, 22, Component.literal("MATCH"), "",
                     b -> Minecraft.getInstance().setScreen(new com.shooterlab.hub.lobby.MatchScreen(s))));
         } catch (Throwable t) {

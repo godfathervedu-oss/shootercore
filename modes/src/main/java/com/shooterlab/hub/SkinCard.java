@@ -1,8 +1,17 @@
 package com.shooterlab.hub;
 
+import com.mojang.blaze3d.platform.Lighting;
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.model.PlayerModel;
+import net.minecraft.client.model.geom.ModelLayers;
+import net.minecraft.client.player.AbstractClientPlayer;
+import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.ResourceLocation;
 
 /** Flat front view of a skin (works on the title screen where no player entity exists). */
@@ -52,5 +61,53 @@ public final class SkinCard {
 
     public static void renderEquipped(GuiGraphics g, int cx, int topY, float scale, float time) {
         render(g, equippedTexture(), equippedSlim(), cx, topY, scale, time);
+    }
+
+    private static PlayerModel<AbstractClientPlayer> modelDefault;
+    private static PlayerModel<AbstractClientPlayer> modelSlim;
+    private static boolean model3dFailed;
+
+    private static PlayerModel<AbstractClientPlayer> model(boolean slim) {
+        Minecraft mc = Minecraft.getInstance();
+        if (slim) {
+            if (modelSlim == null) modelSlim = new PlayerModel<>(mc.getEntityModels().bakeLayer(ModelLayers.PLAYER_SLIM), true);
+            return modelSlim;
+        }
+        if (modelDefault == null) modelDefault = new PlayerModel<>(mc.getEntityModels().bakeLayer(ModelLayers.PLAYER), false);
+        return modelDefault;
+    }
+
+    /** Real 3D turning model: the hat, jacket, sleeve and pants layers stand out from the body like in the game. */
+    public static void renderBig(GuiGraphics g, ResourceLocation t, boolean slim, int cx, int topY, float scale, float time) {
+        if (model3dFailed) {
+            render(g, t, slim, cx, topY, scale, time);
+            return;
+        }
+        try {
+            PlayerModel<AbstractClientPlayer> m = model(slim);
+            m.setAllVisible(true);
+            PoseStack ps = g.pose();
+            ps.pushPose();
+            ps.translate(cx, topY + 8f * scale, 150f);
+            float s = scale * 16f;
+            ps.scale(s, s, -s);
+            ps.mulPose(Axis.YP.rotationDegrees(155f + time * 1.4f));
+            RenderSystem.enableDepthTest();
+            Lighting.setupForEntityInInventory();
+            m.renderToBuffer(ps, g.bufferSource().getBuffer(RenderType.entityTranslucent(t)),
+                    LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, 1f, 1f, 1f, 1f);
+            g.flush();
+            ps.popPose();
+            Lighting.setupFor3DItems();
+            RenderSystem.clear(256, Minecraft.ON_OSX);
+        } catch (Throwable ex) {
+            model3dFailed = true;
+            ShooterHub.LOGGER.warn("3D skin preview disabled", ex);
+            render(g, t, slim, cx, topY, scale, time);
+        }
+    }
+
+    public static void renderEquippedBig(GuiGraphics g, int cx, int topY, float scale, float time) {
+        renderBig(g, equippedTexture(), equippedSlim(), cx, topY, scale, time);
     }
 }

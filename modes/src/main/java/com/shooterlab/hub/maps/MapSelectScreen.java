@@ -12,11 +12,17 @@ import java.util.List;
 /** PLAY a map: always starts from a fresh copy so the map is reset every time. */
 public class MapSelectScreen extends Screen {
     private final Screen parent;
+    private final com.shooterlab.hub.OfflineTest.Kind kind;
     private List<MapInfo> maps = new ArrayList<>();
 
     public MapSelectScreen(Screen parent) {
+        this(parent, com.shooterlab.hub.OfflineTest.Kind.NONE);
+    }
+
+    public MapSelectScreen(Screen parent, com.shooterlab.hub.OfflineTest.Kind kind) {
         super(Component.literal("MAPS"));
         this.parent = parent;
+        this.kind = kind;
     }
 
     private static String typeLabel(String t) {
@@ -43,9 +49,14 @@ public class MapSelectScreen extends Screen {
             int y = 52 + (mp ? li++ : ri++) * (bh + 4);
             String hint = m.width() > 0 ? m.width() + "x" + m.depth() : "";
             addRenderableWidget(new FlatButton(mp ? lx : rx, y, bw, bh, Component.literal(m.name().toUpperCase()), hint,
-                    b -> minecraft.setScreen(new MapPrepScreen(this, m))));
+                    b -> minecraft.setScreen(new MapPrepScreen(this, m, kind))));
         }
         int w = Math.min(200, width - 20);
+        if (maps.isEmpty()) {
+            int dw = Math.min(260, width - 20);
+            addRenderableWidget(new FlatButton(width / 2 - dw / 2, 96, dw, 26, Component.literal("DOWNLOAD MAPS"), "310 MB",
+                    b -> minecraft.setScreen(new MapDownloadScreen(parent, () -> new MapSelectScreen(parent, kind)))));
+        }
         addRenderableWidget(new FlatButton(width / 2 - w / 2, height - 30, w, 22, Component.literal("BACK"), "", b -> onClose()));
     }
 
@@ -56,8 +67,8 @@ public class MapSelectScreen extends Screen {
         g.drawString(font, "MAPS", 14, 12, Theme.ACCENT, false);
         g.drawString(font, "Every PLAY starts a fresh copy, so the map is reset.", 14, 26, Theme.TEXT_DIM, false);
         if (maps.isEmpty()) {
-            g.drawString(font, "No maps found. Extract SHOOTER_MAPS.zip into your .minecraft folder", 14, 56, Theme.TEXT, false);
-            g.drawString(font, "so that  .minecraft/maps/multiplayer/Raid  etc. exist.", 14, 68, Theme.TEXT, false);
+            g.drawString(font, "No maps installed yet. Tap DOWNLOAD MAPS (one time, needs internet).", 14, 56, Theme.TEXT, false);
+            g.drawString(font, "They unpack into the game folder: maps/multiplayer/...", 14, 68, Theme.TEXT, false);
         } else {
             int bw = Math.min(200, width / 2 - 20);
             g.drawString(font, "MULTIPLAYER", width / 2 - bw - 6, 40, Theme.TEXT_DIM, false);

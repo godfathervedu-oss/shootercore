@@ -102,7 +102,7 @@ public class SkinSelectorScreen extends Screen {
             float scale = Math.max(3f, Math.min(7f, (height - 120) / 32f));
             int cx = leftW / 2;
             int top = Math.max(44, (int) ((height - 32 * scale) / 2) - 4);
-            SkinCard.render(g, SkinCatalog.texture(selected.id()), selected.slim(), cx, top, scale, time + pt);
+            SkinCard.renderBig(g, SkinCatalog.texture(selected.id()), selected.slim(), cx, top, scale, time + pt);
             g.drawCenteredString(font, selected.name(), cx, (int) (top + 32 * scale + 6), Theme.TEXT);
             boolean eq = selected.id().equals(ClientSkins.selected());
             g.drawCenteredString(font, eq ? "EQUIPPED" : selected.category(), cx, (int) (top + 32 * scale + 18), eq ? Theme.ACCENT : Theme.TEXT_DIM);

@@ -1,6 +1,14 @@
 # Handoff between chat 1 and chat 2 (keep it SHORT, newest on top)
 Both work on branch `modes` (folder `modes/`). Movement/animation stays on branch `v21` (do not touch). Pull before you push.
 
+## chat 4 v0.9.0 (offline test + unlocked hub) - compiles on CI, untested in game
+- Hub: LOADOUT/GUNSMITH now opens mwloadout CustomizationsScreen (reflection, OfflineTest.openLoadout). From the title screen it opens a map first and shows the screen once you spawn.
+- QUICK PLAY = random MP map, auto `match on / join / start`, then 3+3 `taczcsbot spawn red|blue` bots (OfflineTest). PRIVATE MATCH = pick map, lobby on+joined, you start it from pause > MATCH. FRIENDS = LAN how-to screen.
+- Maps: maps/MapDownloadScreen downloads SHOOTER_MAPS.zip (release pack-latest) and unpacks into <game dir>/maps. TRAINING RANGE falls back to the smallest installed map when no training save exists.
+- Pause menu: LOADOUT, SPAWN BOTS (3+3), RESET MAP, MATCH, OPERATOR SKIN.
+- Skins: all 31 PNGs are 64x64 with overlay layers. Hub/selector preview is now a real 3D turning PlayerModel (SkinCard.renderBig), flat fallback if it fails. In game the full PNG is applied, overlays show if Options > Skin Customization has them on.
+- UNVERIFIED: exact `taczcsbot spawn <team>` syntax (read from jar strings only), mwloadout screen needing synced server data.
+
 ## chat 4 FIX (2026-12-21 night): pack-beta crashed at start (Duplicate mods: architectury, yet_another_config_lib_v3). Cause: Sounds-2.2.1 nests both libs, SHOOTER_UNIFIED.jar already has them. Removed Sounds, MRU, AmbientSounds, CreativeCore from mods-beta + pack. RULE: before adding any mod, check META-INF/jarjar/metadata.json for libs that SHOOTER_UNIFIED already contains (architectury, yacl, cloth, etc.).
 
 ## chat 4 (2026-12-21, finisher for chat 3's last request; works on `modes` only)
