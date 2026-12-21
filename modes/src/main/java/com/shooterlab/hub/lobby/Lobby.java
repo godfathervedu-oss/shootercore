@@ -357,6 +357,9 @@ public final class Lobby {
         }
         CodCompat.matchStart();
         MatchEnv.begin(s, "lobby");
+        starting = true;
+        startIdx[0] = 0;
+        startIdx[1] = 0;
         phase = Phase.LIVE;
         for (P p : list) {
             LoadoutCompat.ensure(s.getPlayerList().getPlayer(p.id) == null ? null : s.getPlayerList().getPlayer(p.id));
