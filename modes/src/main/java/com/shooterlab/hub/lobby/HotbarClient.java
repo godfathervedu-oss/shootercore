@@ -21,6 +21,10 @@ public final class HotbarClient {
 
     static void set(boolean v) {
         on = v;
+        if (!v) {
+            com.shooterlab.hub.hud.TeamData.clear();
+            com.shooterlab.hub.hud.WarmupClient.reset();
+        }
     }
 
     @SubscribeEvent

@@ -65,6 +65,8 @@ public final class Lobby {
         int kills, deaths;
         boolean dead;
         long respawnAt, protectUntil;
+        double fx, fy, fz;
+        boolean botTeam;
     }
 
     private static final Random RNG = new Random();
@@ -78,6 +80,15 @@ public final class Lobby {
     private static long now;
     private static int countdown, warmupLeft, timeLeft, endLeft, hillIdx, hillLeft;
     private static boolean warnedNoSpawns;
+    private static int botsPerTeam;
+
+    public static void setBots(int n) {
+        botsPerTeam = Math.max(0, Math.min(10, n));
+    }
+
+    public static int bots() {
+        return botsPerTeam;
+    }
 
     private Lobby() {}
 
@@ -118,6 +129,7 @@ public final class Lobby {
         phase = Phase.OFF;
         CodCompat.matchEnd();
         MatchEnv.end(s, "lobby");
+        BotBridge.stop(s);
         if (wasLive) resetMap(s);
         return "Lobby off.";
     }
@@ -180,6 +192,7 @@ public final class Lobby {
             resetMap(s);
             CodCompat.matchEnd();
             MatchEnv.end(s, "lobby");
+            BotBridge.stop(s);
             phase = Phase.WAITING;
             return;
         }
@@ -223,6 +236,7 @@ public final class Lobby {
             p.kills = 0;
             p.deaths = 0;
             p.dead = false;
+            p.botTeam = false;
             p.team = mode.teams ? (i++ % 2) : -1;
         }
         score[0] = 0;
@@ -240,6 +254,23 @@ public final class Lobby {
         MatchEnv.begin(s, "lobby");
         phase = Phase.LIVE;
         for (P p : list) respawn(s, p);
+        if (botsPerTeam > 0) {
+            ServerPlayer owner = null;
+            for (P p : list) {
+                owner = s.getPlayerList().getPlayer(p.id);
+                if (owner != null) break;
+            }
+            if (owner != null) {
+                String r = BotBridge.start(s, owner, botsPerTeam, mode.teams);
+                if (!r.isEmpty()) say("§7" + r);
+                placeBots(s, true);
+            }
+        }
+        for (P p : list) {
+            ServerPlayer sp = s.getPlayerList().getPlayer(p.id);
+            if (sp != null) WarmupSync.send(sp, warmupLeft);
+        }
+        syncTeams(s);
         say("§6MATCH START: §f" + mode + " §7on " + map.name + " - first to " + rules.scoreLimit
                 + (mode == Mode.FFA ? " kills" : " points") + " or " + fmt(rules.timeLimit));
     }
@@ -249,6 +280,7 @@ public final class Lobby {
         phase = Phase.ENDED;
         CodCompat.matchEnd();
         MatchEnv.end(s, "lobby");
+        BotBridge.stop(s);
         endLeft = LobbyConfig.get().endScreen;
         int winTeam = -1;
         P top = null;
@@ -338,6 +370,10 @@ public final class Lobby {
                     if (lp != null) {
                         CodCompat.noChute(lp);
                         lockHotbar(lp);
+                        if (warmupLeft > 0 && !(lp.getX() == p.fx && lp.getZ() == p.fz)) {
+                            double dx = lp.getX() - p.fx, dz = lp.getZ() - p.fz;
+                            if (dx * dx + dz * dz > 0.04) lp.teleportTo(p.fx, lp.getY(), p.fz);
+                        }
                     }
                 }
             }
@@ -375,15 +411,28 @@ public final class Lobby {
     }
 
     private static void live(MinecraftServer s) {
+        placeBots(s, warmupLeft > 0);
+        syncTeams(s);
         if (warmupLeft > 0) {
             warmupLeft--;
             if (warmupLeft == 0) {
+                BotBridge.thaw(s);
                 for (P p : players.values()) {
                     p.protectUntil = now + 40;
                     ServerPlayer sp = s.getPlayerList().getPlayer(p.id);
-                    if (sp != null) title(sp, "GO", mode.toString(), 0xFFB400);
+                    if (sp != null) {
+                        sp.removeEffect(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN);
+                        sp.removeEffect(net.minecraft.world.effect.MobEffects.JUMP);
+                        title(sp, "GO", mode.toString(), 0xFFB400);
+                    }
                 }
             } else {
+                for (P p : players.values()) {
+                    ServerPlayer sp = s.getPlayerList().getPlayer(p.id);
+                    if (sp == null || p.dead) continue;
+                    sp.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN, 60, 255, false, false, false));
+                    sp.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.JUMP, 60, 128, false, false, false));
+                }
                 bar("§eGET READY §f" + warmupLeft + "  §7" + mode);
             }
             return;
@@ -493,6 +542,32 @@ public final class Lobby {
         return best;
     }
 
+    private static void placeBots(MinecraftServer s, boolean freeze) {
+        if (botsPerTeam <= 0) return;
+        BotBridge.place(s, freeze, team -> {
+            P tmp = new P();
+            tmp.id = UUID.randomUUID();
+            tmp.team = team < 0 ? 1 : team;
+            MapRules.Pt pt = pickSpawn(s, tmp);
+            return new double[]{pt.x, pt.y, pt.z, pt.yaw};
+        });
+    }
+
+    private static void syncTeams(MinecraftServer s) {
+        java.util.List<UUID> ids = new ArrayList<>();
+        java.util.List<Byte> ts = new ArrayList<>();
+        for (P p : players.values()) {
+            if (p.dead) continue;
+            ids.add(p.id);
+            ts.add((byte) (mode.teams ? p.team : -1));
+        }
+        if (botsPerTeam > 0) BotBridge.collect(s, ids, ts, mode.teams);
+        for (P p : players.values()) {
+            ServerPlayer sp = s.getPlayerList().getPlayer(p.id);
+            if (sp != null) TeamSync.send(sp, ids, ts);
+        }
+    }
+
     private static void respawn(MinecraftServer s, P p) {
         ServerPlayer sp = s.getPlayerList().getPlayer(p.id);
         if (sp == null) return;
@@ -506,6 +581,13 @@ public final class Lobby {
         sp.fallDistance = 0;
         MapRules.Pt pt = pickSpawn(s, p);
         sp.teleportTo(s.overworld(), pt.x, pt.y, pt.z, pt.yaw, 0f);
+        p.fx = pt.x;
+        p.fy = pt.y;
+        p.fz = pt.z;
+        if (botsPerTeam > 0 && !p.botTeam) {
+            p.botTeam = true;
+            BotBridge.assign(sp, mode.teams ? p.team : 0);
+        }
         equip(sp);
         HotbarSync.send(sp, true);
         lockHotbar(sp);
@@ -540,6 +622,7 @@ public final class Lobby {
 
     private static void normal(ServerPlayer sp) {
         HotbarSync.send(sp, false);
+        if (botsPerTeam > 0) BotBridge.assign(sp, -1);
         sp.setGameMode(GameType.SURVIVAL);
         sp.setHealth(sp.getMaxHealth());
     }
@@ -551,6 +634,21 @@ public final class Lobby {
 
     @SubscribeEvent
     public static void onDeath(LivingDeathEvent e) {
+        if (phase == Phase.LIVE && BotBridge.isBot(e.getEntity())) {
+            Entity bk = e.getSource().getEntity();
+            MinecraftServer bs = ServerLifecycleHooks.getCurrentServer();
+            if (bk instanceof ServerPlayer kp && bs != null) {
+                P pk = players.get(kp.getUUID());
+                int bt = BotBridge.teamOf(e.getEntity());
+                if (pk != null && !(mode.teams && pk.team == bt)) {
+                    pk.kills++;
+                    kp.displayClientMessage(Component.literal("§a+1 §7bot"), true);
+                    if (mode == Mode.TDM) addScore(bs, pk.team, 1);
+                    else if (mode == Mode.FFA && pk.kills >= rules.scoreLimit) end(bs, pk.name + " reached " + rules.scoreLimit + " kills");
+                }
+            }
+            return;
+        }
         if (phase != Phase.LIVE || !(e.getEntity() instanceof ServerPlayer victim)) return;
         P pv = players.get(victim.getUUID());
         if (pv == null) return;
@@ -573,6 +671,9 @@ public final class Lobby {
                 if (mode == Mode.TDM) addScore(s, pk.team, 1);
                 else if (mode == Mode.FFA && pk.kills >= rules.scoreLimit) end(s, pk.name + " reached " + rules.scoreLimit + " kills");
             }
+        } else if (BotBridge.isBot(k) && mode == Mode.TDM) {
+            int bt = BotBridge.teamOf(k);
+            if (bt >= 0 && bt != pv.team) addScore(s, bt, 1);
         }
     }
 
