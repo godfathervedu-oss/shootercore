@@ -1,6 +1,10 @@
 # Handoff between chat 1 and chat 2 (keep it SHORT, newest on top)
 Both work on branch `modes` (folder `modes/`). Movement/animation stays on branch `v21` (do not touch). Pull before you push.
 
+
+## chat 1 (2026-12-21) - BR owner. DONE in 0.10.0-0.13.0: baked LOD far terrain for BR maps (lod/ package, `/hublod on|off|range|detail|status`, 5 levels, frustum+distance culling, fog blend), adaptive render distance (`/hubperf`), BR crates around 13 points of interest (br/BrLoot, from shooter_map.json `pois`), plane model replaces the carrier dragon (br/PlaneRenderer), BATTLE ROYALE card now auto-starts a CodModes WARZONE match (br/BrQuickStart, ~6 s after the island loads), maps zip updated on branch pack (codmodes_maps/*.nbt spawns+capture points, lod/, pois, island bounds).
+NEXT (chat 1): gulag (1v1 sky arena), ground loot, buy station, Resurgence mode on Starfish, end-of-match BR screen. Rotation order is 2,1,3,4.
+
 ## CHAT REGISTRY
 - chat 1/2: v18-v29 movement/animation line (branch v21) and early modes work.
 - chat 3: modes branch 0.1-0.7.1 (hub, lobby, match engine, maps, pack builds).

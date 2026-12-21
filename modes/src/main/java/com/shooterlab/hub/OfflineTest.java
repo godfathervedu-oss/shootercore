@@ -53,7 +53,8 @@ public final class OfflineTest {
         if (kind == Kind.BR) {
             if (tick >= 60) {
                 kind = Kind.NONE;
-                say("Battle Royale map loaded. Plane, zone and loot flow is chat 1's part (see HANDOFF.md).");
+                com.shooterlab.hub.br.BrQuickStart.request();
+                say("Battle Royale map loaded. The match starts in a few seconds.");
             }
             return;
         }
