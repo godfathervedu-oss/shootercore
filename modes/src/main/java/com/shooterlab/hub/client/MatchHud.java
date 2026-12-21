@@ -51,7 +51,8 @@ public final class MatchHud {
         GuiGraphics g = e.getGuiGraphics();
         int sw = e.getWindow().getGuiScaledWidth(), sh = e.getWindow().getGuiScaledHeight();
         healthBar(g, mc, sw, sh);
-        if (inMatch(mc.player)) minimap(g, mc, 8, 34, 78);
+        boolean xaero = net.minecraftforge.fml.ModList.get().isLoaded("xaerominimap");
+        if (inMatch(mc.player)) minimap(g, mc, xaero ? sw - 86 : 8, 34, 78);
     }
 
     private static void healthBar(GuiGraphics g, Minecraft mc, int sw, int sh) {

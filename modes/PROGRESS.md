@@ -1,4 +1,6 @@
 # Progress log (newest first). Update after every push.
+## 2026-12-21 (chat 3, 0.14.0)
+- Loadout studio (no map), class sync into mwloadout, radar placement with Xaero. Spawns/borders/bots/quick-setup done earlier today. All untested in game.
 ## 2026-12-21 night (chat 3) - TODO written
 - User tested 0.11.0: UI ok but no bots, wrong spawns, loadout button opens a map. Full TODO in HANDOFF.md (CHAT 3 TODO, P0-A..P2-F). Mods: First-person Model + ef-fpm removed, Xaero's Minimap added.
 ## 2026-12-21 (chat 3, 0.11.0)
