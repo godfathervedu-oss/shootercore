@@ -48,7 +48,7 @@ jobs:
           cp ../modes/build/libs/shooterhub-*.jar pack/
           gh release download mods-beta -p '*.jar' -R ${{ github.repository }} -D pack
           rm -f pack/firstperson-*.jar pack/Epicfight-FPM-Fix-*.jar pack/*fpm*.jar
-          printf '\nBETA (chat 4): shooterhub 0.8.0 (5-slot match hotbar, fixed daytime, no revive/parachute in matches) + first-person-model, ef-fpm, sound-physics-remastered, chloride added. REMOVED: Sounds (crashed: duplicate architectury/yacl), MRU, AmbientSounds, CreativeCore. Multiplayer matches: no revive, no parachute, noon sky, hotbar slots 1-5 only. Commands: /match on, /match join (see modes/LOBBY.md).\n' >> pack/README.txt
+          printf '\nBETA (chat 3 update: First-person Model + ef-fpm REMOVED, Xaero's Minimap added) (chat 4): shooterhub 0.8.0 (5-slot match hotbar, fixed daytime, no revive/parachute in matches) + first-person-model, ef-fpm, sound-physics-remastered, chloride added. REMOVED: Sounds (crashed: duplicate architectury/yacl), MRU, AmbientSounds, CreativeCore. Multiplayer matches: no revive, no parachute, noon sky, hotbar slots 1-5 only. Commands: /match on, /match join (see modes/LOBBY.md).\n' >> pack/README.txt
           cd pack && zip -qr -1 ../SHOOTER_BETA.zip . && cd ..
           ls -la SHOOTER_BETA.zip
           gh release delete pack-beta -y --cleanup-tag -R ${{ github.repository }} || true
