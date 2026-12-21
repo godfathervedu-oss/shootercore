@@ -35,7 +35,7 @@ public final class LobbyCommands {
         var teamSug = (com.mojang.brigadier.suggestion.SuggestionProvider<CommandSourceStack>)
                 (c, b) -> SharedSuggestionProvider.suggest(List.of("red", "blue", "ffa"), b);
         var modeSug = (com.mojang.brigadier.suggestion.SuggestionProvider<CommandSourceStack>)
-                (c, b) -> SharedSuggestionProvider.suggest(List.of("tdm", "ffa", "hardpoint"), b);
+                (c, b) -> SharedSuggestionProvider.suggest(List.of("tdm", "ffa", "hardpoint", "snd"), b);
         var keySug = (com.mojang.brigadier.suggestion.SuggestionProvider<CommandSourceStack>)
                 (c, b) -> SharedSuggestionProvider.suggest(List.of("scoreLimit", "timeLimit", "respawn", "maxPlayers", "minPlayers", "hillSeconds"), b);
 

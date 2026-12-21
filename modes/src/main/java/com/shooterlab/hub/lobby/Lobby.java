@@ -43,7 +43,7 @@ import java.util.UUID;
 @Mod.EventBusSubscriber(modid = ShooterHub.MODID)
 public final class Lobby {
     public enum Mode {
-        TDM(true), FFA(false), HARDPOINT(true);
+        TDM(true), FFA(false), HARDPOINT(true), SND(true);
         final boolean teams;
 
         Mode(boolean teams) {
@@ -325,6 +325,13 @@ public final class Lobby {
         refresh(s);
         warnedNoSpawns = false;
         hills = new ArrayList<>(map.hills);
+        sites = computeSites(s);
+        sndRound = 0;
+        sndAtk = 0;
+        sndPhase = 0;
+        sndSite = -1;
+        sndPlant = 0;
+        sndDefuse = 0;
         if (mode == Mode.HARDPOINT && hills.isEmpty()) {
             BlockPos sp = s.overworld().getSharedSpawnPos();
             MapRules.Hill h = new MapRules.Hill();
@@ -531,6 +538,7 @@ public final class Lobby {
             warmupLeft--;
             if (warmupLeft == 0) {
                 Bots.freeze(s, bots.keySet(), false);
+                if (mode == Mode.SND) sndGo();
                 for (P p : players.values()) {
                     p.protectUntil = now + 40;
                     ServerPlayer sp = s.getPlayerList().getPlayer(p.id);
@@ -541,6 +549,10 @@ public final class Lobby {
             }
             return;
         }
+        if (mode == Mode.SND) {
+            snd(s);
+            return;
+        }
         timeLeft--;
         if (mode == Mode.HARDPOINT) hardpoint(s);
         if (phase != Phase.LIVE) return;
@@ -549,6 +561,192 @@ public final class Lobby {
             return;
         }
         hud(s, "");
+    }
+
+    // ------------------------------------------------------------------ Search and Destroy
+    private static List<MapRules.Hill> sites = new ArrayList<>();
+    private static int sndRound, sndAtk, sndPhase, sndTimer, sndPlant, sndDefuse, sndSite, sndOver;
+
+    private static List<MapRules.Hill> computeSites(MinecraftServer s) {
+        List<MapRules.Hill> out = new ArrayList<>();
+        if (map.sites.size() >= 2) {
+            out.addAll(map.sites);
+        } else if (map.hills.size() >= 2) {
+            out.add(map.hills.get(0));
+            out.add(map.hills.get(map.hills.size() - 1));
+        } else {
+            BlockPos w = s.overworld().getSharedSpawnPos();
+            for (int i = 0; i < 2; i++) {
+                MapRules.Hill h = new MapRules.Hill();
+                h.x = w.getX() + 0.5 + (i == 0 ? -14 : 14);
+                h.z = w.getZ() + 0.5;
+                h.y = s.overworld().getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (int) h.x, (int) h.z);
+                out.add(h);
+            }
+        }
+        for (MapRules.Hill h : out) if (h.r > 5) h.r = 4;
+        return out;
+    }
+
+    private static int alive(int team) {
+        int n = 0;
+        for (P p : players.values()) if (p.team == team && !p.dead) n++;
+        for (B b : bots.values()) if (b.team == team) n++;
+        return n;
+    }
+
+    private static void sndGo() {
+        sndPhase = 1;
+        sndTimer = rules.timeLimit;
+        sndPlant = 0;
+        sndDefuse = 0;
+        say("§6ROUND " + (sndRound + 1) + " §7- " + (sndAtk == 0 ? "§cRED" : "§9BLUE") + " §7attacks: crouch next to a site for 5 s to plant, defenders crouch on the bomb for 7 s to defuse. One life.");
+    }
+
+    private static int nearSite(ServerPlayer sp, int only) {
+        for (int i = 0; i < sites.size(); i++) {
+            if (only >= 0 && i != only) continue;
+            MapRules.Hill h = sites.get(i);
+            double dx = sp.getX() - h.x, dz = sp.getZ() - h.z;
+            if (dx * dx + dz * dz <= 3.5 * 3.5 && Math.abs(sp.getY() - h.y) <= 3) return i;
+        }
+        return -1;
+    }
+
+    private static void snd(MinecraftServer s) {
+        if (sites.isEmpty()) return;
+        if (sndPhase == 3) {
+            if (--sndOver <= 0) sndNextRound(s);
+            return;
+        }
+        int def = 1 - sndAtk;
+        timeLeft = sndTimer;
+        if (sndPhase == 1) {
+            sndTimer--;
+            int site = -1;
+            boolean humanAtk = false;
+            for (P p : players.values()) {
+                if (p.dead || p.team != sndAtk) continue;
+                ServerPlayer sp = s.getPlayerList().getPlayer(p.id);
+                if (sp == null) continue;
+                humanAtk = true;
+                if (sp.isShiftKeyDown()) {
+                    int n = nearSite(sp, -1);
+                    if (n >= 0) site = n;
+                }
+            }
+            if (site >= 0) {
+                sndPlant++;
+                bar("§ePLANTING §f" + sndPlant + "§7/5  SITE " + (char) ('A' + site));
+                if (sndPlant >= 5) plant(s, site);
+            } else {
+                sndPlant = 0;
+            }
+            if (!humanAtk && botCount(sndAtk) > 0 && sndPhase == 1 && sndTimer <= rules.timeLimit * 0.6) plant(s, RNG.nextInt(sites.size()));
+        } else if (sndPhase == 2) {
+            sndTimer--;
+            boolean humanDef = false, defusing = false;
+            for (P p : players.values()) {
+                if (p.dead || p.team != def) continue;
+                ServerPlayer sp = s.getPlayerList().getPlayer(p.id);
+                if (sp == null) continue;
+                humanDef = true;
+                if (sp.isShiftKeyDown() && nearSite(sp, sndSite) >= 0) defusing = true;
+            }
+            if (defusing) {
+                sndDefuse++;
+                bar("§bDEFUSING §f" + sndDefuse + "§7/7");
+                if (sndDefuse >= 7) {
+                    roundEnd(s, def, "bomb defused");
+                    return;
+                }
+            } else if (!humanDef && botCount(def) > 0) {
+                if (++sndDefuse >= 15) {
+                    roundEnd(s, def, "bomb defused");
+                    return;
+                }
+            } else {
+                sndDefuse = 0;
+            }
+            MapRules.Hill h = sites.get(sndSite);
+            s.overworld().playSound(null, h.x, h.y, h.z, net.minecraft.sounds.SoundEvents.NOTE_BLOCK_PLING.value(),
+                    net.minecraft.sounds.SoundSource.BLOCKS, 2f, sndTimer < 10 ? 2f : 1f);
+            if (sndTimer <= 0) {
+                s.overworld().sendParticles(ParticleTypes.EXPLOSION_EMITTER, h.x, h.y + 1, h.z, 1, 0, 0, 0, 0);
+                s.overworld().playSound(null, h.x, h.y, h.z, net.minecraft.sounds.SoundEvents.GENERIC_EXPLODE,
+                        net.minecraft.sounds.SoundSource.BLOCKS, 4f, 1f);
+                roundEnd(s, sndAtk, "bomb exploded");
+                return;
+            }
+        }
+        for (int i = 0; i < sites.size(); i++) ring(s, sites.get(i));
+        int aa = alive(sndAtk), ad = alive(def);
+        if (sndPhase == 1) {
+            if (ad == 0) {
+                roundEnd(s, sndAtk, "defenders eliminated");
+                return;
+            }
+            if (aa == 0) {
+                roundEnd(s, def, "attackers eliminated");
+                return;
+            }
+            if (sndTimer <= 0) {
+                roundEnd(s, def, "time ran out");
+                return;
+            }
+        } else if (ad == 0) {
+            roundEnd(s, sndAtk, "defenders eliminated");
+            return;
+        }
+        hud(s, "  §7" + (sndAtk == 0 ? "§cRED" : "§9BLUE") + " atk  §fR" + (sndRound + 1) + "  §7alive " + aa + "v" + ad
+                + (sndPhase == 2 ? "  §cBOMB " + (char) ('A' + sndSite) : ""));
+    }
+
+    private static void plant(MinecraftServer s, int site) {
+        sndPhase = 2;
+        sndSite = site;
+        sndTimer = 45;
+        sndDefuse = 0;
+        say("§cBOMB PLANTED at SITE " + (char) ('A' + site) + " §7- defenders: crouch on it for 7 s to defuse (45 s).");
+    }
+
+    private static void roundEnd(MinecraftServer s, int winner, String reason) {
+        sndPhase = 3;
+        sndOver = 5;
+        score[winner]++;
+        sndRound++;
+        say("§6ROUND " + sndRound + ": " + (winner == 0 ? "§cRED" : "§9BLUE") + " §6wins (" + reason + ")  §cRED " + score[0] + " §7- §9" + score[1] + " BLUE");
+        for (P p : players.values()) {
+            ServerPlayer sp = s.getPlayerList().getPlayer(p.id);
+            if (sp != null) title(sp, p.team == winner ? "ROUND WON" : "ROUND LOST", "RED " + score[0] + " - " + score[1] + " BLUE", p.team == winner ? 0x55FF55 : 0xFF5555);
+        }
+        Bots.freeze(s, bots.keySet(), true);
+        if (score[winner] >= rules.scoreLimit) {
+            end(s, (winner == 0 ? "RED" : "BLUE") + " won " + score[winner] + " rounds");
+            return;
+        }
+        if (sndRound == rules.scoreLimit) {
+            sndAtk = 1 - sndAtk;
+            say("§eSides swapped.");
+        }
+    }
+
+    private static void sndNextRound(MinecraftServer s) {
+        clearBots(s);
+        warmupLeft = 5;
+        sndPhase = 0;
+        sndSite = -1;
+        sndPlant = 0;
+        sndDefuse = 0;
+        starting = true;
+        startIdx[0] = 0;
+        startIdx[1] = 0;
+        for (P p : players.values()) {
+            p.dead = false;
+            respawn(s, p);
+        }
+        fillBots(s);
+        starting = false;
     }
 
     private static void hardpoint(MinecraftServer s) {
@@ -615,7 +813,7 @@ public final class Lobby {
             if (sp == null) continue;
             if (p.dead) {
                 long left = Math.max(0, (p.respawnAt - now + 19) / 20);
-                sp.displayClientMessage(Component.literal("§cRESPAWN IN §f" + left + "  §7" + line), true);
+                sp.displayClientMessage(Component.literal((left > 9000 ? "§cELIMINATED  §7" : "§cRESPAWN IN §f" + left + "  §7") + line), true);
             } else if (mode == Mode.FFA) {
                 sp.displayClientMessage(Component.literal(line + "  §7you " + p.kills), true);
             } else {
@@ -744,7 +942,7 @@ public final class Lobby {
         victim.clearFire();
         pv.dead = true;
         pv.deaths++;
-        pv.respawnAt = now + Math.max(1, rules.respawn) * 20L;
+        pv.respawnAt = mode == Mode.SND ? Long.MAX_VALUE : now + Math.max(1, rules.respawn) * 20L;
         victim.setGameMode(GameType.SPECTATOR);
         if (Bots.isBot(e.getSource().getEntity())) creditKill(s, e.getSource().getEntity(), pv.team);
         Entity k = e.getSource().getEntity();
@@ -765,7 +963,7 @@ public final class Lobby {
         vb.deaths++;
         TeamBoard.clear(s, e.getEntity());
         creditKill(s, e.getSource().getEntity(), vb.team);
-        botQueue.add(new long[]{vb.team, now + Math.max(1, rules.respawn) * 20L});
+        if (mode != Mode.SND) botQueue.add(new long[]{vb.team, now + Math.max(1, rules.respawn) * 20L});
     }
 
     private static void creditKill(MinecraftServer s, Entity killer, int victimTeam) {

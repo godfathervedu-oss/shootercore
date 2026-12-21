@@ -54,6 +54,8 @@ public final class MapRules {
     public List<Pt> blue = new ArrayList<>();
     public List<Pt> ffa = new ArrayList<>();
     public List<Hill> hills = new ArrayList<>();
+    /** Search and Destroy bomb sites (A, B); empty = taken from the hills */
+    public List<Hill> sites = new ArrayList<>();
     public Map<String, LobbyConfig.ModeRules> rules = new LinkedHashMap<>();
 
     private transient String id = "map";
@@ -111,6 +113,7 @@ public final class MapRules {
         if (m.blue == null) m.blue = new ArrayList<>();
         if (m.ffa == null) m.ffa = new ArrayList<>();
         if (m.hills == null) m.hills = new ArrayList<>();
+        if (m.sites == null) m.sites = new ArrayList<>();
         if (m.rules == null) m.rules = new LinkedHashMap<>();
         return m;
     }

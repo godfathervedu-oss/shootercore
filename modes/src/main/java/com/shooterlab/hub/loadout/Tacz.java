@@ -184,6 +184,43 @@ public final class Tacz {
         });
     }
 
+    /** damage, fire rate, range, accuracy, mobility as 0..100 (null if unknown) */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    public static int[] stats(ResourceLocation id) {
+        try {
+            Class<?> api = Class.forName("com.tacz.guns.api.TimelessAPI");
+            Object opt = api.getMethod("getClientGunIndex", ResourceLocation.class).invoke(null, id);
+            Object idx = ((java.util.Optional<Object>) opt).orElse(null);
+            if (idx == null) return null;
+            Object gd = idx.getClass().getMethod("getGunData").invoke(idx);
+            Object bd = gd.getClass().getMethod("getBulletData").invoke(gd);
+            float dmg = (float) bd.getClass().getMethod("getDamageAmount").invoke(bd);
+            int pellets = (int) bd.getClass().getMethod("getBulletAmount").invoke(bd);
+            float speed = (float) bd.getClass().getMethod("getSpeed").invoke(bd);
+            float life = (float) bd.getClass().getMethod("getLifeSecond").invoke(bd);
+            int rpm = (int) gd.getClass().getMethod("getRoundsPerMinute").invoke(gd);
+            float weight = (float) gd.getClass().getMethod("getWeight").invoke(gd);
+            float inacc = 1.5f;
+            try {
+                Class<?> it = Class.forName("com.tacz.guns.resource.pojo.data.gun.InaccuracyType");
+                inacc = (float) gd.getClass().getMethod("getInaccuracy", it).invoke(gd, Enum.valueOf((Class) it, "STAND"));
+            } catch (Throwable ignored) {
+            }
+            int d = clamp(dmg * Math.max(1, pellets) / 45f * 100f);
+            int r = clamp(rpm / 1000f * 100f);
+            int rg = clamp(speed * life / 450f * 100f);
+            int a = clamp(100f - inacc * 18f);
+            int m = clamp(100f - weight * 11f);
+            return new int[]{d, r, rg, a, m};
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    private static int clamp(float v) {
+        return Math.max(4, Math.min(100, Math.round(v)));
+    }
+
     public static String attName(String id) {
         for (Att a : allAtts()) if (a.id().toString().equals(id)) return a.name();
         return id;

@@ -85,6 +85,7 @@ public final class LobbyConfig {
         if (c.rotation == null || c.rotation.isEmpty()) c.rotation = new ArrayList<>(List.of("TDM", "HARDPOINT", "FFA"));
         c.modes.putIfAbsent("TDM", new ModeRules(12, 2, 75, 600, 3, 0));
         c.modes.putIfAbsent("FFA", new ModeRules(12, 2, 30, 600, 3, 0));
+        c.modes.putIfAbsent("SND", new ModeRules(12, 2, 6, 100, 1, 0));
         c.modes.putIfAbsent("HARDPOINT", new ModeRules(12, 2, 250, 600, 5, 60));
         try {
             Files.writeString(f, GSON.toJson(c));

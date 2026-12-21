@@ -297,11 +297,25 @@ public class LoadoutStudioScreen extends Screen {
         ClassStore.Sel s = sel();
         String title = s.gun.isEmpty() ? "EMPTY " + (primary ? "PRIMARY" : "SECONDARY") : (Tacz.gun(s.gun) == null ? s.gun : Tacz.gun(s.gun).name());
         g.drawCenteredString(font, title, cx0 + cw / 2, 48, Theme.TEXT);
+        int sw = Math.min(86, cw / 3);
+        if (!s.gun.isEmpty()) {
+            int[] st = Tacz.stats(new net.minecraft.resources.ResourceLocation(s.gun));
+            String[] lab = {"DAMAGE", "FIRE RATE", "RANGE", "ACCURACY", "MOBILITY"};
+            if (st != null) {
+                for (int i = 0; i < 5; i++) {
+                    int yy = 66 + i * 17;
+                    g.drawString(font, lab[i], cx0, yy, Theme.TEXT_DIM, false);
+                    g.fill(cx0, yy + 9, cx0 + sw, yy + 12, 0xFF2A2F36);
+                    g.fill(cx0, yy + 9, cx0 + sw * st[i] / 100, yy + 12, i == 4 ? 0xFF4DA3FF : Theme.ACCENT);
+                    g.drawString(font, Integer.toString(st[i]), cx0 + sw + 3, yy + 3, Theme.TEXT, false);
+                }
+            }
+        }
         if (!preview.isEmpty()) {
             int boxH = height - 34 - 2 * 20 - 4 - 22 - 70;
-            float sc = Math.max(3f, Math.min(cw / 20f, boxH / 14f));
+            float sc = Math.max(3f, Math.min((cw - sw - 16) / 20f, boxH / 14f));
             g.pose().pushPose();
-            g.pose().translate(cx0 + cw / 2f, 64 + boxH / 2f, 150);
+            g.pose().translate(cx0 + sw + 16 + (cw - sw - 16) / 2f, 64 + boxH / 2f, 150);
             g.pose().mulPose(Axis.YP.rotationDegrees(28f * (float) Math.sin((time + pt) * 0.035)));
             g.pose().scale(sc, sc, sc);
             g.pose().translate(-8, -8, 0);
