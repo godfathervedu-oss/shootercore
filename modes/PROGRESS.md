@@ -1,4 +1,6 @@
 # Progress log (newest first). Update after every push.
+## 2026-12-22 (chat 3)
+- Spawns/respawns/borders regenerated from the author's CodModes NBT (authoritative), preview panel clip in the studio, pack rebuilt with chat 4's studio fixes. TODO for next chat is at the top of HANDOFF.md.
 ## 2026-12-21 (chat 3, 0.14.0)
 - Loadout studio (no map), class sync into mwloadout, radar placement with Xaero. Spawns/borders/bots/quick-setup done earlier today. All untested in game.
 ## 2026-12-21 night (chat 3) - TODO written
