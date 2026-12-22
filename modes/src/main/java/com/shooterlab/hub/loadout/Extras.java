@@ -16,18 +16,27 @@ public final class Extras {
 
     private static final String[] LETHAL = {"grenade", "frag", "claymore", "c4", "semtex", "molotov", "thermite", "throwing", "dynamite", "mine", "explosive"};
     private static final String[] TACTICAL = {"flash", "smoke", "stun", "decoy", "tear", "gas", "flare", "sensor", "tactical", "snapshot", "emp"};
+    private static final String[] MELEE = {"knife", "katana", "machete", "tomahawk", "bayonet", "dagger", "kukri", "sickle", "scythe", "kunai", "baton", "hatchet", "karambit", "melee"};
     private static final String[] SKIP = {"ammo", "launcher", "magazine", "spawn_egg", "minecart", "bed", "block", "boat", "armor", "helmet", "chestplate", "leggings", "boots"};
     private static final String[] FIRST = {"mw19:frag_gn", "mw19:flash"};
     private static final Map<String, List<Item2>> cache = new HashMap<>();
 
     private Extras() {}
 
-    public static synchronized List<Item2> list(boolean lethal) {
-        String key = lethal ? "L" : "T";
+    private static boolean lrMelee(Item it) {
+        for (Class<?> c = it.getClass(); c != null; c = c.getSuperclass()) {
+            if (c.getName().contains("lrtactical") && c.getSimpleName().contains("Melee")) return true;
+        }
+        return false;
+    }
+
+    /** kind 0 = melee, 1 = tactical, 2 = lethal */
+    public static synchronized List<Item2> list(int kind) {
+        String key = "K" + kind;
         List<Item2> c = cache.get(key);
         if (c != null && !c.isEmpty()) return c;
         List<Item2> out = new ArrayList<>();
-        String[] words = lethal ? LETHAL : TACTICAL;
+        String[] words = kind == 0 ? MELEE : kind == 2 ? LETHAL : TACTICAL;
         for (var e : ForgeRegistries.ITEMS.getEntries()) {
             String id = e.getKey().location().toString();
             String ns = e.getKey().location().getNamespace();
@@ -36,10 +45,10 @@ public final class Extras {
             boolean skip = false;
             for (String k : SKIP) if (path.contains(k)) skip = true;
             if (skip) continue;
-            boolean hit = false;
+            Item it = e.getValue();
+            boolean hit = kind == 0 && lrMelee(it);
             for (String w : words) if (path.contains(w)) hit = true;
             if (!hit) continue;
-            Item it = e.getValue();
             ItemStack st = new ItemStack(it);
             if (st.isEmpty()) continue;
             out.add(new Item2(id, st.getHoverName().getString() + "  [" + ns + "]", st));
@@ -60,13 +69,13 @@ public final class Extras {
 
     public static ItemStack stack(String id) {
         if (id == null || id.isEmpty()) return ItemStack.EMPTY;
-        for (boolean l : new boolean[]{true, false}) for (Item2 i : list(l)) if (i.id().equals(id)) return i.stack();
+        for (int k = 0; k < 3; k++) for (Item2 i : list(k)) if (i.id().equals(id)) return i.stack();
         return ItemStack.EMPTY;
     }
 
     public static String name(String id) {
         if (id == null || id.isEmpty()) return "";
-        for (boolean l : new boolean[]{true, false}) for (Item2 i : list(l)) if (i.id().equals(id)) return i.name();
+        for (int k = 0; k < 3; k++) for (Item2 i : list(k)) if (i.id().equals(id)) return i.name();
         return id;
     }
 }

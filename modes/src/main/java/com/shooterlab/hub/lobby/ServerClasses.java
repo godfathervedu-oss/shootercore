@@ -29,7 +29,7 @@ final class ServerClasses {
                 JsonObject c = classes.get(i).getAsJsonObject();
                 setSel(selC, slots, "primary", c.getAsJsonObject("primary"));
                 setSel(selC, slots, "secondary", c.getAsJsonObject("secondary"));
-                setSel(selC, slots, "melee", c.has("melee") && c.get("melee").isJsonObject() ? c.getAsJsonObject("melee") : null);
+                setItem(selC, slots, "melee", c.has("meleeItem") ? c.get("meleeItem").getAsString() : "");
                 setItem(selC, slots, "tactical", c.has("tactical") ? c.get("tactical").getAsString() : "");
                 setItem(selC, slots, "lethal", c.has("lethal") ? c.get("lethal").getAsString() : "");
             }

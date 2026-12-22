@@ -17,7 +17,7 @@ import java.util.Set;
 
 /** Client side access to TACZ guns and attachments (reflection, works on the title screen, no world needed). */
 public final class Tacz {
-    public record Gun(ResourceLocation id, String name, String category, String group) {}
+    public record Gun(ResourceLocation id, String name, String category, String group, boolean display) {}
 
     public record Att(ResourceLocation id, String name, String slot, ItemStack stack) {}
 
@@ -55,14 +55,40 @@ public final class Tacz {
         List<Gun> out = new ArrayList<>();
         try {
             Class<?> api = Class.forName("com.tacz.guns.api.TimelessAPI");
-            Set<Map.Entry<ResourceLocation, Object>> set = (Set) api.getMethod("getAllClientGunIndex").invoke(null);
+            // client index = guns that have a working model/display. It silently drops guns whose model or animation failed to
+            // parse (melee guns, some pistols), so the COMMON index is the source of truth and the client index only adds names/icons.
+            Map<ResourceLocation, String> clientNames = new HashMap<>();
+            try {
+                Set<Map.Entry<ResourceLocation, Object>> cs = (Set) api.getMethod("getAllClientGunIndex").invoke(null);
+                for (Map.Entry<ResourceLocation, Object> e : cs) {
+                    try {
+                        clientNames.put(e.getKey(), String.valueOf(e.getValue().getClass().getMethod("getName").invoke(e.getValue())));
+                    } catch (Throwable ignored) {
+                    }
+                }
+            } catch (Throwable ignored) {
+            }
+            Set<Map.Entry<ResourceLocation, Object>> set = (Set) api.getMethod("getAllCommonGunIndex").invoke(null);
             for (Map.Entry<ResourceLocation, Object> e : set) {
-                Object idx = e.getValue();
-                String type = String.valueOf(idx.getClass().getMethod("getType").invoke(idx));
-                String name = I18n.get(String.valueOf(idx.getClass().getMethod("getName").invoke(idx)));
-                if (name == null || name.isEmpty() || name.startsWith("tacz.") || name.contains(".name")) name = pretty(e.getKey());
-                String group = name.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]", "");
-                out.add(new Gun(e.getKey(), name, category(type), group));
+                try {
+                    Object idx = e.getValue();
+                    String type = String.valueOf(idx.getClass().getMethod("getType").invoke(idx));
+                    String key = clientNames.get(e.getKey());
+                    if (key == null) {
+                        try {
+                            Object pojo = idx.getClass().getMethod("getPojo").invoke(idx);
+                            key = String.valueOf(pojo.getClass().getMethod("getName").invoke(pojo));
+                        } catch (Throwable ignored) {
+                            key = "";
+                        }
+                    }
+                    String name = key.isEmpty() || key.equals("null") ? "" : I18n.get(key);
+                    if (name == null || name.isEmpty() || name.startsWith("tacz.") || name.contains(".name") || name.equals(key) && key.contains(".")) name = pretty(e.getKey());
+                    String group = name.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]", "");
+                    out.add(new Gun(e.getKey(), name, category(type), group, clientNames.containsKey(e.getKey())));
+                } catch (Throwable one) {
+                    ShooterHub.LOGGER.debug("skipping gun {}", e.getKey(), one);
+                }
             }
         } catch (Throwable t) {
             ShooterHub.LOGGER.warn("TACZ gun list failed", t);
@@ -108,7 +134,51 @@ public final class Tacz {
         }
     }
 
+    private static boolean model3dFailed;
+
+    public static boolean model3dOk() {
+        return !model3dFailed;
+    }
+
+    /** Real 3D gun with its attachments, using TACZ's own bedrock model renderer. false = not possible, draw the flat icon. */
+    public static boolean render3d(net.minecraft.client.gui.GuiGraphics g, ItemStack stack, float cx, float cy, float scale, float yaw) {
+        if (model3dFailed || stack.isEmpty()) return false;
+        try {
+            Class<?> api = Class.forName("com.tacz.guns.api.TimelessAPI");
+            java.util.Optional<?> opt = (java.util.Optional<?>) api.getMethod("getGunDisplay", ItemStack.class).invoke(null, stack);
+            if (opt.isEmpty()) return false;
+            Object display = opt.get();
+            Object model = display.getClass().getMethod("getGunModel").invoke(display);
+            ResourceLocation tex = (ResourceLocation) display.getClass().getMethod("getModelTexture").invoke(display);
+            if (model == null || tex == null) return false;
+            Method render = model.getClass().getMethod("render", com.mojang.blaze3d.vertex.PoseStack.class, ItemStack.class,
+                    net.minecraft.world.item.ItemDisplayContext.class, net.minecraft.client.renderer.RenderType.class, int.class, int.class);
+            com.mojang.blaze3d.vertex.PoseStack ps = g.pose();
+            ps.pushPose();
+            ps.translate(cx, cy, 200f);
+            ps.scale(scale, scale, -scale);
+            ps.mulPose(com.mojang.math.Axis.YP.rotationDegrees(yaw));
+            ps.mulPose(com.mojang.math.Axis.XP.rotationDegrees(180f));
+            com.mojang.blaze3d.systems.RenderSystem.enableDepthTest();
+            com.mojang.blaze3d.platform.Lighting.setupForFlatItems();
+            render.invoke(model, ps, stack, net.minecraft.world.item.ItemDisplayContext.GROUND,
+                    net.minecraft.client.renderer.RenderType.entityTranslucentCull(tex), 0xF000F0,
+                    net.minecraft.client.renderer.texture.OverlayTexture.NO_OVERLAY);
+            g.flush();
+            ps.popPose();
+            com.mojang.blaze3d.platform.Lighting.setupFor3DItems();
+            com.mojang.blaze3d.systems.RenderSystem.clear(256, net.minecraft.client.Minecraft.ON_OSX);
+            return true;
+        } catch (Throwable t) {
+            model3dFailed = true;
+            ShooterHub.LOGGER.warn("3D gun preview disabled (falls back to icon)", t);
+            return false;
+        }
+    }
+
     public static ItemStack icon(ResourceLocation id) {
+        Gun g = gun(id.toString());
+        if (g != null && !g.display()) return ItemStack.EMPTY;
         return iconCache.computeIfAbsent(id, k -> gunStack(k, Map.of()));
     }
 

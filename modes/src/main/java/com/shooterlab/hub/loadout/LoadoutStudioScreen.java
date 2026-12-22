@@ -28,13 +28,25 @@ public class LoadoutStudioScreen extends Screen {
     private static final String[] SLOT_NAMES = {"PRIMARY", "SECONDARY", "MELEE", "TACTICAL", "LETHAL"};
 
     private boolean gunSlot() {
-        return slot <= 2;
+        return slot <= 1;
+    }
+
+    private String itemOf(ClassStore.Cls c) {
+        return slot == 2 ? c.meleeItem : slot == 3 ? c.tactical : c.lethal;
+    }
+
+    private void setItemOf(ClassStore.Cls c, String v) {
+        if (slot == 2) c.meleeItem = v;
+        else if (slot == 3) c.tactical = v;
+        else c.lethal = v;
     }
     private String cat = "ALL";
     private int scroll;
     private String attSlot;
     private boolean variants;
     private float time;
+    private boolean mode3d = true;
+    private float zoom = 1f;
     private String toast = "";
     private long toastUntil;
     private ItemStack preview = ItemStack.EMPTY;
@@ -50,19 +62,15 @@ public class LoadoutStudioScreen extends Screen {
 
     private ClassStore.Sel sel() {
         ClassStore.Cls c = ClassStore.get().classes.get(cls);
-        return slot == 0 ? c.primary : slot == 1 ? c.secondary : c.melee;
+        return slot == 0 ? c.primary : c.secondary;
     }
 
     private List<Tacz.Gun> pool() {
         List<Tacz.Gun> out = new ArrayList<>();
         for (Tacz.Gun g : Tacz.guns()) {
             boolean pistolish = g.category().equals("PISTOL") || g.category().equals("LAUNCHER");
-            if (slot == 2) {
-                if (!g.category().equals("MELEE")) continue;
-            } else {
-                if (g.category().equals("MELEE")) continue;
-                if ((slot == 0) == pistolish) continue;
-            }
+            if (g.category().equals("MELEE")) continue;
+            if ((slot == 0) == pistolish) continue;
             if (!cat.equals("ALL") && !g.category().equals(cat)) continue;
             out.add(g);
         }
@@ -72,11 +80,12 @@ public class LoadoutStudioScreen extends Screen {
     private void refresh() {
         if (!gunSlot()) {
             ClassStore.Cls cc = ClassStore.get().classes.get(cls);
-            preview = Extras.stack(slot == 3 ? cc.tactical : cc.lethal);
+            preview = ItemStack.EMPTY;
             return;
         }
         ClassStore.Sel s = sel();
-        preview = s.gun.isEmpty() ? ItemStack.EMPTY : Tacz.gunStack(new net.minecraft.resources.ResourceLocation(s.gun), s.att);
+        Tacz.Gun gg = s.gun.isEmpty() ? null : Tacz.gun(s.gun);
+        preview = s.gun.isEmpty() || (gg != null && !gg.display()) ? ItemStack.EMPTY : Tacz.gunStack(new net.minecraft.resources.ResourceLocation(s.gun), s.att);
     }
 
     private void toast(String m) {
@@ -128,7 +137,7 @@ public class LoadoutStudioScreen extends Screen {
             cats.add("ALL");
             for (String c : Tacz.CATS) {
                 boolean pistolish = c.equals("PISTOL") || c.equals("LAUNCHER");
-                if (slot != 2 && (slot == 0) != pistolish) cats.add(c);
+                if ((slot == 0) != pistolish) cats.add(c);
             }
             int cw = Math.max(34, (rightW - gap * (cats.size() - 1)) / cats.size());
             for (int i = 0; i < cats.size(); i++) {
@@ -161,22 +170,20 @@ public class LoadoutStudioScreen extends Screen {
         ClassStore.Sel s = gunSlot() ? sel() : new ClassStore.Sel();
         if (!gunSlot()) {
             ClassStore.Cls cc = ClassStore.get().classes.get(cls);
-            String curId = slot == 3 ? cc.tactical : cc.lethal;
+            String curId = itemOf(cc);
             labels.add("NONE (default kit)");
             hints.add(curId.isEmpty() ? "ON" : "");
             stacks.add(ItemStack.EMPTY);
             actions.add(() -> {
-                if (slot == 3) cc.tactical = "";
-                else cc.lethal = "";
+                setItemOf(cc, "");
                 rebuildWidgets();
             });
-            for (Extras.Item2 it : Extras.list(slot == 4)) {
+            for (Extras.Item2 it : Extras.list(slot == 2 ? 0 : slot == 3 ? 1 : 2)) {
                 labels.add(it.name());
                 hints.add(it.id().equals(curId) ? "ON" : "");
-                stacks.add(it.stack());
+                stacks.add(ItemStack.EMPTY);
                 actions.add(() -> {
-                    if (slot == 3) cc.tactical = it.id();
-                    else cc.lethal = it.id();
+                    setItemOf(cc, it.id());
                     rebuildWidgets();
                 });
             }
@@ -274,6 +281,16 @@ public class LoadoutStudioScreen extends Screen {
                 }));
             }
         }
+        // 3D view controls
+        if (gunSlot() && !s.gun.isEmpty()) {
+            int vx = 8 + lw + 8;
+            addRenderableWidget(new FlatButton(vx, 66 + 5 * 17 + 4, 36, 16, Component.literal(mode3d ? "3D" : "ICON"), "", b -> {
+                mode3d = !mode3d;
+                rebuildWidgets();
+            }));
+            addRenderableWidget(new FlatButton(vx + 38, 66 + 5 * 17 + 4, 18, 16, Component.literal("-"), "", b -> zoom = Math.max(0.4f, zoom - 0.2f)));
+            addRenderableWidget(new FlatButton(vx + 58, 66 + 5 * 17 + 4, 18, 16, Component.literal("+"), "", b -> zoom = Math.min(3f, zoom + 0.2f)));
+        }
         // bottom
         int bw3 = Math.max(60, (rightX - 8 - 8 - gap * 2) / 3);
         addRenderableWidget(new FlatButton(8, H - 28, bw3, 22, Component.literal("EQUIP CLASS " + (cls + 1)), "", b -> {
@@ -286,10 +303,26 @@ public class LoadoutStudioScreen extends Screen {
             if (gunSlot()) {
                 s.gun = "";
                 s.att.clear();
-            } else if (slot == 3) ClassStore.get().classes.get(cls).tactical = "";
-            else ClassStore.get().classes.get(cls).lethal = "";
+            } else setItemOf(ClassStore.get().classes.get(cls), "");
             rebuildWidgets();
         }));
+    }
+
+    private boolean itemsOff;
+
+    /** icons of items that fail to draw must never crash the menu */
+    private void safeItem(GuiGraphics g, ItemStack st, int x, int y) {
+        if (itemsOff || st.isEmpty()) return;
+        try {
+            g.renderItem(st, x, y);
+        } catch (Throwable t) {
+            itemsOff = true;
+            com.shooterlab.hub.ShooterHub.LOGGER.warn("item icon failed, icons switched off", t);
+            try {
+                g.pose().popPose();
+            } catch (Throwable ignored) {
+            }
+        }
     }
 
     private static String shorten(String s, int n) {
@@ -333,10 +366,10 @@ public class LoadoutStudioScreen extends Screen {
         int cx0 = 8 + lw + 8, cw = rightX - 8 - cx0;
         ClassStore.Sel s = gunSlot() ? sel() : new ClassStore.Sel();
         ClassStore.Cls cc = ClassStore.get().classes.get(cls);
-        String itemId = slot == 3 ? cc.tactical : cc.lethal;
+        String itemId = itemOf(cc);
         String title = !gunSlot()
                 ? (itemId.isEmpty() ? SLOT_NAMES[slot] + ": default kit" : Extras.name(itemId))
-                : s.gun.isEmpty() ? "EMPTY " + SLOT_NAMES[slot] : (Tacz.gun(s.gun) == null ? s.gun : Tacz.gun(s.gun).name());
+                : s.gun.isEmpty() ? "EMPTY " + SLOT_NAMES[slot] : (Tacz.gun(s.gun) == null ? s.gun + " (not installed)" : Tacz.gun(s.gun).name() + (Tacz.gun(s.gun).display() ? "" : "  (no preview)"));
         g.drawCenteredString(font, title, cx0 + cw / 2, 48, Theme.TEXT);
         int sw = Math.min(86, cw / 3);
         if (gunSlot() && !s.gun.isEmpty()) {
@@ -355,18 +388,23 @@ public class LoadoutStudioScreen extends Screen {
         if (!preview.isEmpty()) {
             int boxH = height - 34 - 2 * 20 - 4 - 22 - 70;
             float sc = Math.max(3f, Math.min((cw - sw - 16) / 20f, boxH / 14f));
-            g.pose().pushPose();
-            g.pose().translate(cx0 + sw + 16 + (cw - sw - 16) / 2f, 64 + boxH / 2f, 150);
-            g.pose().mulPose(Axis.YP.rotationDegrees(28f * (float) Math.sin((time + pt) * 0.035)));
-            g.pose().scale(sc, sc, sc);
-            g.pose().translate(-8, -8, 0);
-            g.renderItem(preview, 0, 0);
-            g.pose().popPose();
+            float px = cx0 + sw + 16 + (cw - sw - 16) / 2f, py = 64 + boxH / 2f;
+            boolean drawn = false;
+            if (mode3d && Tacz.model3dOk()) drawn = Tacz.render3d(g, preview, px, py, sc * 5.5f * zoom, 35f + (time + pt) * 1.6f);
+            if (!drawn) {
+                g.pose().pushPose();
+                g.pose().translate(px, py, 150);
+                g.pose().mulPose(Axis.YP.rotationDegrees(28f * (float) Math.sin((time + pt) * 0.035)));
+                g.pose().scale(sc * zoom, sc * zoom, sc * zoom);
+                g.pose().translate(-8, -8, 0);
+                safeItem(g, preview, 0, 0);
+                g.pose().popPose();
+            }
         } else {
             g.drawCenteredString(font, gunSlot() ? "Pick a weapon from the list" : "Pick one from the list (or keep the default kit)", cx0 + cw / 2, 90, Theme.TEXT_DIM);
         }
         super.render(g, mx, my, pt);
-        for (Icon ic : icons) g.renderItem(ic.stack(), ic.x(), ic.y());
+        for (Icon ic : icons) safeItem(g, ic.stack(), ic.x(), ic.y());
         if (System.currentTimeMillis() < toastUntil) {
             g.drawCenteredString(font, toast, width / 2, height - 44, Theme.ACCENT);
         }

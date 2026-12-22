@@ -22,7 +22,7 @@ public final class ClassStore {
 
     public static final class Cls {
         public Sel primary = new Sel(), secondary = new Sel(), melee = new Sel();
-        public String tactical = "", lethal = "";
+        public String tactical = "", lethal = "", meleeItem = "";
     }
 
     public static final class Data {
@@ -64,6 +64,7 @@ public final class ClassStore {
             if (c.melee == null) c.melee = new Sel();
             if (c.tactical == null) c.tactical = "";
             if (c.lethal == null) c.lethal = "";
+            if (c.meleeItem == null) c.meleeItem = "";
             if (c.melee.att == null) c.melee.att = new LinkedHashMap<>();
             if (c.primary.att == null) c.primary.att = new LinkedHashMap<>();
             if (c.secondary.att == null) c.secondary.att = new LinkedHashMap<>();
