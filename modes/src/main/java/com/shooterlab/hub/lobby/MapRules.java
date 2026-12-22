@@ -29,11 +29,16 @@ public final class MapRules {
 
     public static class Border {
         public double minX, minZ, maxX, maxZ;
+        public double minY = -1e9, maxY = 1e9;
 
         public Border() {}
 
         public boolean outside(double x, double z) {
             return x < minX || x > maxX || z < minZ || z > maxZ;
+        }
+
+        public boolean outside(double x, double y, double z) {
+            return outside(x, z) || y < minY || y > maxY;
         }
     }
 

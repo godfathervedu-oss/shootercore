@@ -149,14 +149,14 @@ public final class Lobby {
         for (P p : players.values()) {
             if (p.dead) continue;
             ServerPlayer sp = s.getPlayerList().getPlayer(p.id);
-            if (sp == null || !bd.outside(sp.getX(), sp.getZ())) continue;
+            if (sp == null || !bd.outside(sp.getX(), sp.getY(), sp.getZ())) continue;
             MapRules.Pt pt = pickSpawn(s, p);
             sp.teleportTo(s.overworld(), pt.x, pt.y, pt.z, pt.yaw, 0f);
             sp.displayClientMessage(Component.literal("§cStay inside the map"), true);
         }
         for (B b : bots.values()) {
             Entity e = s.overworld().getEntity(b.id);
-            if (e == null || !bd.outside(e.getX(), e.getZ())) continue;
+            if (e == null || !bd.outside(e.getX(), e.getY(), e.getZ())) continue;
             P fake = new P();
             fake.team = b.team;
             MapRules.Pt pt = pickSpawn(s, fake);
@@ -856,6 +856,15 @@ public final class Lobby {
                 md = Math.min(md, other.distanceToSqr(c.x, c.y, c.z));
             }
             double sc = md + RNG.nextDouble() * 25;
+            for (P o : players.values()) {
+                if (o == p || o.dead) continue;
+                ServerPlayer near = s.getPlayerList().getPlayer(o.id);
+                if (near != null && near.distanceToSqr(c.x, c.y, c.z) < 9) sc -= 5000;
+            }
+            for (B bb : bots.values()) {
+                Entity be = s.overworld().getEntity(bb.id);
+                if (be != null && be.distanceToSqr(c.x, c.y, c.z) < 9) sc -= 5000;
+            }
             if (sc > bestScore) {
                 bestScore = sc;
                 best = c;
