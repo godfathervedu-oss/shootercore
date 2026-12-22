@@ -59,8 +59,11 @@ public final class LodRenderer {
         return enabled && !failed && map != null && mc.level != null && mc.player != null;
     }
 
+    public static boolean isActive() { return active(); }
+
     private static void ensureMap() {
         String n = BorderClient.mapName();
+        if (n.isEmpty() && Minecraft.getInstance().getSingleplayerServer() != null) n = "@world";
         if (n.equals(mapName)) return;
         mapName = n;
         clear();
@@ -250,6 +253,30 @@ public final class LodRenderer {
                     detail = IntegerArgumentType.getInteger(c, "x10") / 10.0;
                     return say(c.getSource(), "LOD detail " + detail);
                 })))
+                .then(Commands.literal("bake").executes(c -> {
+                    Minecraft mc = Minecraft.getInstance();
+                    if (mc.getSingleplayerServer() == null || mc.player == null) return say(c.getSource(), "bake works in a world you host (single player or LAN host)");
+                    Path world = mc.getSingleplayerServer().getWorldPath(net.minecraft.world.level.storage.LevelResource.ROOT).toAbsolutePath().normalize();
+                    double px = mc.player.getX(), pz = mc.player.getZ();
+                    say(c.getSource(), "baking far terrain for this world in the background (only saved chunks are used)");
+                    Thread t = new Thread(() -> {
+                        try {
+                            boolean ok = LodBaker.bake(world, world.resolve("lod"), px, pz, m -> mc.execute(() -> {
+                                if (mc.player != null && m.startsWith("level")) mc.player.displayClientMessage(Component.literal("[LOD] " + m), true);
+                            }));
+                            mc.execute(() -> {
+                                mapName = "";
+                                if (mc.player != null) mc.player.displayClientMessage(Component.literal(ok ? "[LOD] done - far terrain is on. /hublod range <blocks> sets the distance." : "[LOD] nothing to bake yet"), false);
+                            });
+                        } catch (Throwable ex) {
+                            ShooterHub.LOGGER.warn("LOD bake failed", ex);
+                            mc.execute(() -> { if (mc.player != null) mc.player.displayClientMessage(Component.literal("[LOD] bake failed, see log"), false); });
+                        }
+                    }, "shooterhub-lod-bake");
+                    t.setDaemon(true);
+                    t.start();
+                    return 1;
+                }))
                 .then(Commands.literal("status").executes(c -> say(c.getSource(),
                         "LOD " + (enabled ? "on" : "off") + (failed ? " (disabled by error)" : "") + ", map=" + (map == null ? "none" : mapName)
                                 + ", range=" + rangeBlocks + ", tiles drawn=" + visibleTiles + ", cached=" + TILES.size()))));

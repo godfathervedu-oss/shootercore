@@ -2,7 +2,6 @@ package com.shooterlab.hub.perf;
 
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.shooterlab.hub.ShooterHub;
-import com.shooterlab.hub.border.BorderClient;
 import net.minecraft.client.Minecraft;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
@@ -31,7 +30,7 @@ public final class PerfGovernor {
     public static void onTick(TickEvent.ClientTickEvent e) {
         if (e.phase != TickEvent.Phase.END) return;
         Minecraft mc = Minecraft.getInstance();
-        if (!enabled || mc.level == null || mc.player == null || BorderClient.mapName().isEmpty()) return;
+        if (!enabled || mc.level == null || mc.player == null || !com.shooterlab.hub.lod.LodRenderer.isActive()) return;
         tick++;
         if (tick % 10 == 0) minFpsWindow = Math.min(minFpsWindow, mc.getFps());
         if (tick % 100 != 0) return;

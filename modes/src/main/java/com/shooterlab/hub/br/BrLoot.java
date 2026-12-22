@@ -10,6 +10,8 @@ import net.minecraftforge.fml.common.Mod;
 
 import java.lang.reflect.Method;
 import java.util.List;
+import java.util.ArrayList;
+import java.util.UUID;
 
 /**
  * Battle royale loot density: when CodModes starts a WARZONE match, extra CodArmor supply crates are placed
@@ -49,8 +51,11 @@ public final class BrLoot {
                     total += placed.size();
                 }
                 ShooterHub.LOGGER.info("BR loot: {} crates around {} points of interest", total, pois.size());
+                GroundLoot.scatter(server.overworld(), pois);
+                GroundLoot.placeShops(server.overworld(), pois);
             } else if (!warzone && started) {
                 started = false;
+                GroundLoot.cleanup(server.overworld());
             }
         } catch (ClassNotFoundException | NoSuchMethodException ex) {
             broken = true;
