@@ -389,6 +389,10 @@ public class LoadoutStudioScreen extends Screen {
             int boxH = height - 34 - 2 * 20 - 4 - 22 - 70;
             float sc = Math.max(3f, Math.min((cw - sw - 16) / 20f, boxH / 14f));
             float px = cx0 + sw + 16 + (cw - sw - 16) / 2f, py = 64 + boxH / 2f;
+            int panX0 = cx0 + sw + 8, panY0 = 58, panX1 = cx0 + cw, panY1 = 64 + boxH + 6;
+            g.fill(panX0, panY0, panX1, panY1, 0x66101418);
+            g.fill(panX0, panY0, panX1, panY0 + 1, 0x33FFFFFF);
+            g.enableScissor(panX0, panY0, panX1, panY1);
             boolean drawn = false;
             if (mode3d && Tacz.model3dOk()) drawn = Tacz.render3d(g, preview, px, py, sc * 5.5f * zoom, 35f + (time + pt) * 1.6f);
             if (!drawn) {
@@ -400,6 +404,7 @@ public class LoadoutStudioScreen extends Screen {
                 safeItem(g, preview, 0, 0);
                 g.pose().popPose();
             }
+            g.disableScissor();
         } else {
             g.drawCenteredString(font, gunSlot() ? "Pick a weapon from the list" : "Pick one from the list (or keep the default kit)", cx0 + cw / 2, 90, Theme.TEXT_DIM);
         }
